@@ -10,7 +10,6 @@
 #define GUARD_TOURMALINE_CONTAINEROPTIONS_H
 
 #include <cstddef>
-#include <cstdint>
 
 /**
  * @file
@@ -75,18 +74,6 @@ struct HashContainerOptions {
 };
 
 /**
- * @brief Configuration for Hashlist and Hashmap.
- *
- * This is used by Tourmaline::Containers::Hashlist and
- * Tourmaline::Containers::Hashmap to determine how to allocate
- * and grow the containers.
- */
-struct DualKeyMapOptions {
-  /// @brief Base amount of entries to reserve.
-  std::uint64_t baseReservation = 2048;
-};
-
-/**
  * @brief Configuration for ChunkList.
  *
  * This is used by Tourmaline::Containers::ChunkList to determine how the chunks
@@ -96,8 +83,8 @@ struct ChunkListOptions {
   /**
    * @brief How many slots each chunk should have.
    *
-   * @note The default value is picked after several tests showed it to be the most
-   * optimal. We still decided to allow chunk sizes to be variable for
+   * @note The default value is picked after several tests showed it to be the
+   * most optimal. We still decided to allow chunk sizes to be variable for
    * flexibility. However we do suggest staying in the 2000–3000 slot
    * per chunk range (intervals of 64 are even better) for most use cases.
    *
@@ -119,8 +106,9 @@ struct BitArrayOptions {
    * @note While you can set this to any value you want. Any value that is not a
    * multiple of your cpu's address size will be allocated, but NOT used.
    * For example: if you are on a 32-bit system and want a 37 bit BitArray, it
-   * will need to have 64 bits allocated regardless. The remaining 27 bits will be unused. Whereas if
-   * you had a BitArray of 64 bits, it would allocate the same 64 bits, but use all of them.
+   * will need to have 64 bits allocated regardless. The remaining 27 bits will
+   * be unused. Whereas if you had a BitArray of 64 bits, it would allocate the
+   * same 64 bits, but use all of them.
    */
   std::size_t BitCount;
 
