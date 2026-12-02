@@ -32,20 +32,8 @@
     <path>headers/Containers/</path>
     <filename>ContainerOptions_8hpp.html</filename>
     <class kind="struct">Tourmaline::Containers::HashContainerOptions</class>
-    <class kind="struct">Tourmaline::Containers::DualKeyMapOptions</class>
     <class kind="struct">Tourmaline::Containers::ChunkListOptions</class>
     <class kind="struct">Tourmaline::Containers::BitArrayOptions</class>
-  </compound>
-  <compound kind="file">
-    <name>DualkeyMap.hpp</name>
-    <path>headers/Containers/</path>
-    <filename>DualkeyMap_8hpp.html</filename>
-    <includes id="Concepts_8hpp" name="Concepts.hpp" local="yes" import="no" module="no" objc="no">../Concepts.hpp</includes>
-    <includes id="Logging_8hpp" name="Logging.hpp" local="yes" import="no" module="no" objc="no">../Systems/Logging.hpp</includes>
-    <includes id="ContainerOptions_8hpp" name="ContainerOptions.hpp" local="yes" import="no" module="no" objc="no">ContainerOptions.hpp</includes>
-    <includes id="Hashmap_8hpp" name="Hashmap.hpp" local="yes" import="no" module="no" objc="no">Hashmap.hpp</includes>
-    <class kind="class">Tourmaline::Containers::DualkeyMap</class>
-    <class kind="struct">Tourmaline::Containers::DualkeyMap::MultiQueryResult</class>
   </compound>
   <compound kind="file">
     <name>Hashlist.hpp</name>
@@ -64,6 +52,12 @@
     <includes id="Logging_8hpp" name="Logging.hpp" local="yes" import="no" module="no" objc="no">../Systems/Logging.hpp</includes>
     <includes id="ContainerOptions_8hpp" name="ContainerOptions.hpp" local="yes" import="no" module="no" objc="no">ContainerOptions.hpp</includes>
     <class kind="class">Tourmaline::Containers::Hashmap</class>
+  </compound>
+  <compound kind="file">
+    <name>TypeList.hpp</name>
+    <path>headers/Containers/</path>
+    <filename>TypeList_8hpp.html</filename>
+    <class kind="class">Tourmaline::Containers::TypeList</class>
   </compound>
   <compound kind="file">
     <name>Input.hpp</name>
@@ -107,11 +101,11 @@
     <path>headers/Systems/</path>
     <filename>ECS_8hpp.html</filename>
     <includes id="Concepts_8hpp" name="Concepts.hpp" local="yes" import="no" module="no" objc="no">../Concepts.hpp</includes>
-    <includes id="DualkeyMap_8hpp" name="DualkeyMap.hpp" local="yes" import="no" module="no" objc="no">../Containers/DualkeyMap.hpp</includes>
     <includes id="Hashlist_8hpp" name="Hashlist.hpp" local="yes" import="no" module="no" objc="no">../Containers/Hashlist.hpp</includes>
     <includes id="Hashmap_8hpp" name="Hashmap.hpp" local="yes" import="no" module="no" objc="no">../Containers/Hashmap.hpp</includes>
     <includes id="UUID_8hpp" name="UUID.hpp" local="yes" import="no" module="no" objc="no">../Types/UUID.hpp</includes>
     <includes id="UnspecifiedType_8hpp" name="UnspecifiedType.hpp" local="yes" import="no" module="no" objc="no">../Types/UnspecifiedType.hpp</includes>
+    <includes id="ChunkList_8hpp" name="ChunkList.hpp" local="yes" import="no" module="no" objc="no">Containers/ChunkList.hpp</includes>
     <includes id="BuiltinComponents_8hpp" name="BuiltinComponents.hpp" local="yes" import="no" module="no" objc="no">ECS/BuiltinComponents.hpp</includes>
     <includes id="Prefab_8hpp" name="Prefab.hpp" local="yes" import="no" module="no" objc="no">ECS/Prefab.hpp</includes>
     <includes id="Logging_8hpp" name="Logging.hpp" local="yes" import="no" module="no" objc="no">Logging.hpp</includes>
@@ -244,8 +238,8 @@
       <type>std::size_t</type>
       <name>FindFirst</name>
       <anchorfile>classTourmaline_1_1Containers_1_1BitArray.html</anchorfile>
-      <anchor>a82f66d4bc826594e4479dceb85c96181</anchor>
-      <arglist>(bool value) const noexcept</arglist>
+      <anchor>a2cd832c2cf0115333a2646bb346bcb4d</anchor>
+      <arglist>(bool value, std::size_t start=0) const</arglist>
     </member>
     <member kind="function">
       <type>void</type>
@@ -341,6 +335,20 @@
       <anchorfile>classTourmaline_1_1Containers_1_1ChunkList.html</anchorfile>
       <anchor>abbed9ab11d81b86a51ddc30058331ad1</anchor>
       <arglist>(const EntryType &amp;entry) noexcept</arglist>
+    </member>
+    <member kind="function">
+      <type>ChunkListRecord</type>
+      <name>Insert</name>
+      <anchorfile>classTourmaline_1_1Containers_1_1ChunkList.html</anchorfile>
+      <anchor>a94360448b4bdbba0cbe78f8a1ff95ff7</anchor>
+      <arglist>(EntryType &amp;&amp;entry) noexcept</arglist>
+    </member>
+    <member kind="function">
+      <type>ChunkListRecord</type>
+      <name>Emplace</name>
+      <anchorfile>classTourmaline_1_1Containers_1_1ChunkList.html</anchorfile>
+      <anchor>aa56ffdcae1364fcad3e9fee831b80889</anchor>
+      <arglist>(EntryArgs &amp;&amp;...args)</arglist>
     </member>
     <member kind="function">
       <type>EntryType &amp;</type>
@@ -508,109 +516,6 @@
       <name>vsyncEnabled</name>
       <anchorfile>structTourmaline_1_1Game_1_1Program_1_1Config.html</anchorfile>
       <anchor>a738237bd97353948bd6a144b86fb8737</anchor>
-      <arglist></arglist>
-    </member>
-  </compound>
-  <compound kind="class">
-    <name>Tourmaline::Containers::DualkeyMap</name>
-    <filename>classTourmaline_1_1Containers_1_1DualkeyMap.html</filename>
-    <templarg>Concepts::Hashable AKey</templarg>
-    <templarg>Concepts::Hashable BKey</templarg>
-    <templarg>typename Value</templarg>
-    <class kind="struct">Tourmaline::Containers::DualkeyMap::MultiQueryResult</class>
-    <member kind="typedef">
-      <type>std::pair&lt; std::variant&lt; std::monostate, std::reference_wrapper&lt; const AKey &gt;, std::reference_wrapper&lt; const BKey &gt; &gt;, Value &amp; &gt;</type>
-      <name>QueryResult</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>a80ed35da8913f36e55982658c651f8a6</anchor>
-      <arglist></arglist>
-    </member>
-    <member kind="typedef">
-      <type>std::tuple&lt; const AKey &amp;, const BKey &amp;, Value &amp; &gt;</type>
-      <name>Entry</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>a57c2fecbecb303017e889899dd016820</anchor>
-      <arglist></arglist>
-    </member>
-    <member kind="function">
-      <type></type>
-      <name>DualkeyMap</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>a0daf1c42fa0894fe188b508373b39363</anchor>
-      <arglist>(const DualkeyMap &amp;)=delete</arglist>
-    </member>
-    <member kind="function">
-      <type>DualkeyMap &amp;</type>
-      <name>operator=</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>a725ce15dfbce7f937dcc369208f6764c</anchor>
-      <arglist>(const DualkeyMap &amp;)=delete</arglist>
-    </member>
-    <member kind="function">
-      <type>Entry</type>
-      <name>Insert</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>a96507dfbd643ff741d175155efbde128</anchor>
-      <arglist>(AKey firstKey, BKey secondKey, Value value)</arglist>
-    </member>
-    <member kind="function">
-      <type>std::size_t</type>
-      <name>Remove</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>a8c85831bdecd2bd3d183295546525192</anchor>
-      <arglist>(std::optional&lt; AKey &gt; firstKey, std::optional&lt; BKey &gt; secondKey)</arglist>
-    </member>
-    <member kind="function">
-      <type>std::size_t</type>
-      <name>Count</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>aa27700a8b1de5544667752755f19379b</anchor>
-      <arglist>()</arglist>
-    </member>
-    <member kind="function">
-      <type>void</type>
-      <name>Clear</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>ac7e2fc3a3c636815388c3d8cfc33075f</anchor>
-      <arglist>() noexcept</arglist>
-    </member>
-    <member kind="function">
-      <type>std::vector&lt; QueryResult &gt;</type>
-      <name>Query</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>af248f2fcfcb8741f3b392597946acf63</anchor>
-      <arglist>(std::optional&lt; AKey &gt; firstKey, std::optional&lt; BKey &gt; secondKey)</arglist>
-    </member>
-    <member kind="function">
-      <type>std::vector&lt; MultiQueryResult&lt; OppositeKey &gt; &gt;</type>
-      <name>QueryWithAll</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>a7c0cad3be727479167752231d6df2e63</anchor>
-      <arglist>(Corrade::Containers::ArrayView&lt; Key &gt; keys, bool ignoreChecks=false)</arglist>
-    </member>
-    <member kind="function">
-      <type>void</type>
-      <name>Scan</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>a04091944f1347d5e7d1ff842ebbafcd3</anchor>
-      <arglist>(std::function&lt; bool(const std::size_t firstKeyHash, const std::size_t secondKeyHash, Value &amp;value)&gt; scanFunction)</arglist>
-    </member>
-    <member kind="function">
-      <type>void</type>
-      <name>Scan</name>
-      <anchorfile>classTourmaline_1_1Containers_1_1DualkeyMap.html</anchorfile>
-      <anchor>ad6f07626d9689bf696804862e9e531b0</anchor>
-      <arglist>(std::function&lt; bool(const AKey &amp;firstKey, const BKey &amp;secondKey, Value &amp;value)&gt; scanFunction)</arglist>
-    </member>
-  </compound>
-  <compound kind="struct">
-    <name>Tourmaline::Containers::DualKeyMapOptions</name>
-    <filename>structTourmaline_1_1Containers_1_1DualKeyMapOptions.html</filename>
-    <member kind="variable">
-      <type>std::uint64_t</type>
-      <name>baseReservation</name>
-      <anchorfile>structTourmaline_1_1Containers_1_1DualKeyMapOptions.html</anchorfile>
-      <anchor>a4c9ae594e30a824c40e28eb52179de35</anchor>
       <arglist></arglist>
     </member>
   </compound>
@@ -885,15 +790,15 @@
       <type></type>
       <name>Iterator</name>
       <anchorfile>structTourmaline_1_1Containers_1_1ChunkList_1_1Iterator.html</anchorfile>
-      <anchor>a93890bd7fbdf6d8e25a21f8bfe2f4a3a</anchor>
-      <arglist>(ChunkListRecord position, std::vector&lt; Chunk * &gt; *chunks)</arglist>
+      <anchor>ae78270bbb1c7a092fee2e3279e386a76</anchor>
+      <arglist>(ChunkListRecord position, std::span&lt; Chunk * &gt; chunks)</arglist>
     </member>
     <member kind="function">
       <type></type>
       <name>Iterator</name>
       <anchorfile>structTourmaline_1_1Containers_1_1ChunkList_1_1Iterator.html</anchorfile>
-      <anchor>acd587dac102d40e0b3638064d9335650</anchor>
-      <arglist>(std::vector&lt; Chunk * &gt; *chunks)</arglist>
+      <anchor>ae87d56f52afb0e4027dc25dab268be3d</anchor>
+      <arglist>(std::span&lt; Chunk * &gt; chunks)</arglist>
     </member>
     <member kind="function">
       <type></type>
@@ -1047,8 +952,8 @@
       <type>static void</type>
       <name>Log</name>
       <anchorfile>classTourmaline_1_1Systems_1_1Logging.html</anchorfile>
-      <anchor>ab679a2d42e7bbde6c127b595dbab22cb</anchor>
-      <arglist>(Corrade::Containers::StringView message, Corrade::Containers::StringView position=&quot;Unknown&quot;, LogLevel severity=LogLevel::Info, bool condition=true)</arglist>
+      <anchor>aade111d9e6076a4c1556c18c3adcb05a</anchor>
+      <arglist>(Corrade::Containers::StringView message, Corrade::Containers::StringView position=&quot;Unknown&quot;, LogLevel severity=LogLevel::Info)</arglist>
     </member>
     <member kind="function" static="yes">
       <type>static void</type>
@@ -1108,8 +1013,8 @@
       <type>Matrix &amp;</type>
       <name>translate</name>
       <anchorfile>classTourmaline_1_1Type_1_1Matrix.html</anchorfile>
-      <anchor>add7fd3588c7eb3ee4bb906cd6b7a3f90</anchor>
-      <arglist>(const Magnum::Math::Vector3&lt; float &gt; &amp;offset, Apply order=Apply::Locally)</arglist>
+      <anchor>acc301ac1a8f9b132fa07ca2dcf50995e</anchor>
+      <arglist>(const Magnum::Math::Vector3&lt; float &gt; &amp;offset, Apply order=Apply::Globally)</arglist>
     </member>
     <member kind="function">
       <type>Matrix &amp;</type>
@@ -1220,32 +1125,6 @@
   <compound kind="struct">
     <name>Tourmaline::Systems::Importer::MeshInfo</name>
     <filename>structTourmaline_1_1Systems_1_1Importer_1_1MeshInfo.html</filename>
-  </compound>
-  <compound kind="struct">
-    <name>Tourmaline::Containers::DualkeyMap::MultiQueryResult</name>
-    <filename>structTourmaline_1_1Containers_1_1DualkeyMap_1_1MultiQueryResult.html</filename>
-    <templarg>typename OppositeKey</templarg>
-    <member kind="variable">
-      <type>const OppositeKey *</type>
-      <name>oppositeKey</name>
-      <anchorfile>structTourmaline_1_1Containers_1_1DualkeyMap_1_1MultiQueryResult.html</anchorfile>
-      <anchor>ae84c4085cc3ed9991b40ba2129804fc6</anchor>
-      <arglist></arglist>
-    </member>
-    <member kind="variable">
-      <type>Corrade::Containers::Array&lt; Value * &gt;</type>
-      <name>valueQueryResults</name>
-      <anchorfile>structTourmaline_1_1Containers_1_1DualkeyMap_1_1MultiQueryResult.html</anchorfile>
-      <anchor>adea1e9d98693959c494a0740b762b8ef</anchor>
-      <arglist></arglist>
-    </member>
-    <member kind="variable">
-      <type>std::size_t</type>
-      <name>howManyFound</name>
-      <anchorfile>structTourmaline_1_1Containers_1_1DualkeyMap_1_1MultiQueryResult.html</anchorfile>
-      <anchor>a59ff6cf54a29a5366f881947e1101ad9</anchor>
-      <arglist></arglist>
-    </member>
   </compound>
   <compound kind="struct">
     <name>Tourmaline::Game::Input::Pointer</name>
@@ -1545,6 +1424,39 @@
       <anchorfile>structTourmaline_1_1Systems_1_1Components_1_1Transform.html</anchorfile>
       <anchor>a42dff5c55efb09ba9090cf4347df4918</anchor>
       <arglist></arglist>
+    </member>
+  </compound>
+  <compound kind="class">
+    <name>Tourmaline::Containers::TypeList</name>
+    <filename>classTourmaline_1_1Containers_1_1TypeList.html</filename>
+    <templarg>std::size_t listID</templarg>
+    <member kind="function" static="yes">
+      <type>static consteval std::size_t</type>
+      <name>GetCount</name>
+      <anchorfile>classTourmaline_1_1Containers_1_1TypeList.html</anchorfile>
+      <anchor>ab3d28a03146cd8b0b5ec843da45619f1</anchor>
+      <arglist>()</arglist>
+    </member>
+    <member kind="function" static="yes">
+      <type>static consteval bool</type>
+      <name>HasType</name>
+      <anchorfile>classTourmaline_1_1Containers_1_1TypeList.html</anchorfile>
+      <anchor>aa4562fb2b57ee196b953fdd59e248f79</anchor>
+      <arglist>()</arglist>
+    </member>
+    <member kind="function" static="yes">
+      <type>static consteval bool</type>
+      <name>AddType</name>
+      <anchorfile>classTourmaline_1_1Containers_1_1TypeList.html</anchorfile>
+      <anchor>a8511f233de18ecb886c7842bd21be40d</anchor>
+      <arglist>()</arglist>
+    </member>
+    <member kind="function" static="yes">
+      <type>static consteval auto</type>
+      <name>GetTuple</name>
+      <anchorfile>classTourmaline_1_1Containers_1_1TypeList.html</anchorfile>
+      <anchor>a6ba87de96bfbb79e77049c9232164ba0</anchor>
+      <arglist>()</arglist>
     </member>
   </compound>
   <compound kind="struct">

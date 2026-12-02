@@ -313,6 +313,46 @@ public:
   }
 
   /**
+   * @brief Emplaces data into a slot.
+   *
+   * @tparam EntryArgs This should be automatically inferred by the compiler.
+   *
+   * @param args Arguments to make entity.
+   *
+   * @return Location of that data as a record.
+   */
+  template <typename... EntryArgs>
+  ChunkListRecord Emplace(EntryArgs &&...args) {
+    ChunkListRecord chunkPair = getChunkWithEmptySlot();
+    Chunk *chunk = chunks[chunkPair.ChunkId];
+    std::size_t slot = chunkPair.SlotPosition;
+
+    chunk->slots[slot].emplace(std::forward<EntryArgs>(args)...);
+    chunk->isSlotTaken.SetBit(slot, true);
+    chunk->leftmostEmptySlot = chunk->isSlotTaken.FindFirst(0);
+    ++entryCount;
+
+    return chunkPair;
+  }
+
+  /**
+   * @brief Gives a pointer to given slot.
+   *
+   * @param record A record containg the location information of the slot.
+   *
+   * @return Pointer to that slot in storing chunk.
+   */
+  EntryType *GetPointer(const ChunkListRecord &record) {
+    if (!isRecordValid(record)) {
+      Systems::Logging::Log(
+          "ChunkList was given a record that was out of bounds! Throwing...",
+          "ChunkList/GetPointer", Systems::Logging::Error);
+    }
+
+    return &chunks[record.ChunkId]->slots[record.SlotPosition].value();
+  }
+
+  /**
    * @brief Fetches data at a given location and returns a reference to it.
    *
    * @param record A record containg the location information.
