@@ -9,6 +9,7 @@
 #ifndef GUARD_TOURMALINE_TYPELIST_H
 #define GUARD_TOURMALINE_TYPELIST_H
 #include <cstddef>
+#include <optional>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -128,6 +129,23 @@ public:
     return []<std::size_t... index>(std::index_sequence<index...>) {
       return std::tuple<typename decltype(TypeList_GetTypeFromID(
           TypeID<index>{}))::type...>{};
+    }(std::make_index_sequence<ID>{});
+  }
+
+  /**
+   * @brief Makes a tuple using the types inside TypeList wrapped with
+   * std::optional.
+   *
+   * @tparam unique Do not touch this parameter.
+   *
+   * @return The types stored in TypeList as an std::tuple, each type is wrapped
+   * with std::optional.
+   */
+  template <auto unique = [] {}> static consteval auto GetOptionalTuple() {
+    constexpr std::size_t ID = GetCount<0, unique>();
+    return []<std::size_t... index>(std::index_sequence<index...>) {
+      return std::tuple<std::optional<typename decltype(TypeList_GetTypeFromID(
+          TypeID<index>{}))::type>...>{};
     }(std::make_index_sequence<ID>{});
   }
 };
