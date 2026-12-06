@@ -20,6 +20,7 @@
  */
 
 namespace Tourmaline::Containers {
+class TypeListTag {};
 /**
  * @brief A mutable at compile time list of unique types.
  *
@@ -46,7 +47,7 @@ namespace Tourmaline::Containers {
  * Additionally TypeList only stores **unique** types! For example: You cannot
  * store `int` type twice.
  */
-template <std::size_t listID> class TypeList {
+template <std::size_t listID> class TypeList : public TypeListTag {
   /// @cond
   struct Nothing {};
   template <typename Type, std::size_t listid = listID> struct IsRegistered {
@@ -149,5 +150,9 @@ public:
     }(std::make_index_sequence<ID>{});
   }
 };
+
+template <typename T>
+concept isTypeList = std::derived_from<T, TypeListTag>;
+
 } // namespace Tourmaline::Containers
 #endif
