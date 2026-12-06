@@ -17,7 +17,7 @@
 using namespace Tourmaline;
 using namespace Systems;
 
-struct Status : public Tourmaline::Systems::ECS::Component<Status> {
+struct Status : public ECS::Component<Status> {
   int Health = 100;
   int Mana = 50;
   float Sprint = 5.0f;
