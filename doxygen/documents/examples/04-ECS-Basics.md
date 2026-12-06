@@ -1,5 +1,7 @@
 \page 04-ECS-Basics 04. ECS Basics - Entities & Components
 
+\warning AS OF 2026-12-06 THIS EXAMPLE IS OBSOLETE AND WILL BE REWRITTEN!
+
 Tourmaline defines all of its ECS functions under `Tourmaline/Systems/ECS.hpp`. So we will start by including said header.
 
 (for convenience sake, we will use namespace `Tourmaline` and `Tourmaline::Systems`)

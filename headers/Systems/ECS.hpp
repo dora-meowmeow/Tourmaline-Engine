@@ -74,6 +74,13 @@ enum HookTo : uint8_t { Creation = 1, Destruction = 2, Both = 3 };
 
 /**
  * @brief The fundamental class that owns the entire ECS system.
+ *
+ * @tparam ComponentList Almost never you would need to change this from its
+ * default. However if you are using multiple different ECS' this might come in
+ * handy.
+ *
+ * ECS system uses Tourmaline::Containers::TypeList with ID 10000 to store every
+ * component class. If you use TypeLists you may want to not use this ID.
  */
 template <typename ComponentList = Containers::TypeList<10'000>>
   requires Containers::isTypeList<ComponentList>
