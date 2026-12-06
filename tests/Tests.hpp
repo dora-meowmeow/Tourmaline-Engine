@@ -27,9 +27,7 @@ public:
 #endif
     // ECS
 #ifdef TOURMALINE_WITH_BENCHMARKS
-    addBenchmarks(
-        {&Tests::ECS_Benchmark_GoalCreate, &Tests::ECS_Benchmark_FetchAndStep},
-        1);
+    addBenchmarks({&Tests::ECS_Benchmark_GoalCreate}, 1);
     addBenchmarks({&Tests::ECS_Benchmark_Step}, stepBatchCount);
     addBenchmarks({&Tests::ECS_Benchmark_60Steps}, multiStepBatchCount);
 #endif
@@ -75,9 +73,8 @@ public:
   // Tourmaline::Systems::ECS
   static constexpr uint32_t multiStepBatchCount = 5, stepBatchCount = 20;
   void ECS_Benchmark_GoalCreate();
-  void ECS_Benchmark_FetchAndStep();
-  void ECS_Benchmark_60Steps();
   void ECS_Benchmark_Step();
+  void ECS_Benchmark_60Steps();
 
   // Tourmaline::Systems::Logging
   void Logging_ConsoleAndFileSync();

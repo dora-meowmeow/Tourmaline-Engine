@@ -12,8 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <functional>
-#include <memory>
+#include <optional>
 #include <tuple>
 #include <type_traits>
 #include <typeindex>
@@ -22,9 +21,9 @@
 #include <vector>
 
 #include "../Concepts.hpp"
-#include "../Containers/DualkeyMap.hpp"
-#include "../Containers/Hashlist.hpp"
+#include "../Containers/ChunkList.hpp"
 #include "../Containers/Hashmap.hpp"
+#include "../Containers/TypeList.hpp"
 #include "../Types/UUID.hpp"
 #include "../Types/UnspecifiedType.hpp"
 #include "ECS/BuiltinComponents.hpp"
@@ -32,13 +31,11 @@
 #include "Logging.hpp"
 #include "Random.hpp"
 
-#include "Corrade/Containers/Array.h"
 #include "Corrade/Containers/Containers.h"
 #include "Corrade/Containers/Function.h"
 #include "Corrade/Containers/StaticArray.h"
 #include "Corrade/Containers/String.h"
 #include "Corrade/Containers/StringView.h"
-#include "Corrade/Tags.h"
 
 /**
  * @file
@@ -78,44 +75,33 @@ enum HookTo : uint8_t { Creation = 1, Destruction = 2, Both = 3 };
 /**
  * @brief The fundamental class that owns the entire ECS system.
  */
+template <typename ComponentList = Containers::TypeList<10'000>>
+  requires Containers::isTypeList<ComponentList>
 class World {
 public:
   /**
    * @brief Creates a new world to hold all ECS information.
-   * @param minimumEntryCount This will pre-allocate memory for every entity and
-   * component entry.
-   *
-   * Entry count can be calculated as EntityCount = entityCount *
-   * componentCount.
    */
-  World(uint64_t minimumEntryCount = 20'000)
-      : entityComponentMap({minimumEntryCount}) {}
+  World() {};
+
   // ====== World controls ======
   /**
    * @brief Runs each system for one time. Could be interpreted as a
    * "World Tick".
    */
-  void Step();
+  void Step() {
+    for (uint8_t priority = static_cast<int8_t>(SystemPriority::Start);
+         priority <= static_cast<int8_t>(SystemPriority::Final); priority++) {
+      for (const System &system : systemList[priority]) {
+        InvokeSystem(system);
+      }
+    }
+  }
 
   // ========  Entities  ========
   /**
-   * @brief Creates an entity with a pre-defined
-   * Tourmaline::Systems::Components::Transform component.
-   *
-   * @param isEnabled Whether or not the entity should be enabled on creation.
-   * @param transformMatrix Useful if you want to start the entity in a specific
-   * location, rotation, and scale.
-   * @param presetUUID Useful if you need an entity to have a specific UUID.
-   *
-   * @return The created entity's UUID.
-   */
-  Entity CreateEntity(const Components::Transform &transformMatrix,
-                      bool isEnabled = true,
-                      Type::UUID presetUUID = Type::UUID::Empty);
-
-  /**
-   * @brief Creates an entity with a
-   * Tourmaline::Systems::Components::Transform component.
+   * @brief Creates an empty entity with
+   * Tourmaline::Systems::Components::EntityId component.
    *
    * @param isEnabled Whether or not the entity should be enabled on creation.
    * @param presetUUID Useful if you need an entity to have a specific UUID.
@@ -123,11 +109,38 @@ public:
    * @return The created entity's UUID.
    */
   Entity CreateEntity(bool isEnabled = true,
-                      Type::UUID presetUUID = Type::UUID::Empty);
+                      Type::UUID presetUUID = Type::UUID::Empty) {
+    bool isUnspecified = presetUUID == Type::UUID::Empty;
+    Type::UUID newEntity = isUnspecified ? Random::GenerateUUID() : presetUUID;
+
+    // In case someone is astronomically unlucky
+    bool warned = false;
+    while (EntityExists(newEntity)) {
+      if (!isUnspecified && !warned) {
+        Logging::LogFormatted(
+            "Specified UUID {} already exists, generating a new UUID...",
+            "ECS/CreateEntity", Logging::Warning, newEntity.asString());
+        warned = true;
+      }
+
+      newEntity = Random::GenerateUUID();
+    }
+
+    auto record = entityList.Insert({});
+    entityListRecords.Insert(newEntity, record);
+    AddComponent<Components::EntityId>(
+        newEntity, Components::EntityId{{.isEnabled = isEnabled}, newEntity});
+
+    if (!isEnabled) {
+      SetEntityEnable(newEntity, isEnabled);
+    }
+
+    return newEntity;
+  }
 
   /**
    * @brief Creates an entity with
-   * a Tourmaline::Systems::Components::Transform component, as well as the
+   * a Tourmaline::Systems::Components::EntityId component, as well as the
    * components in a given Tourmaline::Systems::ECS::Prefab, with specific
    * values set per component.
    *
@@ -165,17 +178,43 @@ public:
    * @return True if the entity exists, false otherwise.
    */
   [[nodiscard("Pointless call of EntityExists")]]
-  bool EntityExists(const Entity &entity) noexcept;
+  bool EntityExists(const Entity &entity) noexcept {
+    return entityListRecords.Has(entity);
+  }
 
   /**
-   * @brief Destroys an entity (if it exists).
+   * @brief Destroys an entity (if it exists) and every component owned.
    *
    * @param entity Entity UUID of the entity to attempt to destroy.
    *
    * @return True if the entity existed and was successfully destroyed,
    * false otherwise.
    */
-  bool DestroyEntity(Entity entity);
+  bool DestroyEntity(Entity entity) {
+    if (!EntityExists(entity)) {
+      return false;
+    }
+
+    const Containers::ChunkListRecord &record = entityListRecords.Get(entity);
+
+    // Should trigger hooks automatically
+    // Added & to make it run at runtime
+    [&]<std::size_t... index>(std::index_sequence<index...>) {
+      (removeComponent<
+           std::tuple_element_t<index, decltype(ComponentList::GetTuple())>>(
+           entity),
+       ...);
+    }(std::make_index_sequence<ComponentList::GetCount()>{});
+
+    // A very rare situation might happen to make this not trigger
+    if (entityList.Remove(record)) [[likely]] {
+      entityListRecords.Remove(entity);
+      return true;
+    }
+
+    // A very awkward situation to be in
+    return false;
+  }
 
   /**
    * @brief Enables/disables an entity for use by a system.
@@ -183,7 +222,12 @@ public:
    * @param entity Entity UUID of the entity to enable/disable.
    * @param beEnabled True to enable, false to disable.
    */
-  void SetEntityEnable(const Entity &entity, bool beEnabled = true) noexcept;
+  void SetEntityEnable(const Entity &entity, bool beEnabled = true) noexcept {
+    auto record = entityListRecords.Get(entity);
+    std::get<std::optional<Components::EntityId>>(entityList.Get(record))
+        .value()
+        .isEnabled = beEnabled;
+  }
 
   /**
    * @brief Fetches whether an entity is enabled or disabled.
@@ -193,7 +237,12 @@ public:
    * @return True if enabled, false if disabled.
    */
   [[nodiscard("Pointless call of GetEntityEnable")]]
-  bool GetEntityEnable(const Entity &entity) noexcept;
+  bool GetEntityEnable(const Entity &entity) noexcept {
+    auto record = entityListRecords.Get(entity);
+    return std::get<std::optional<Components::EntityId>>(entityList.Get(record))
+        .value()
+        .isEnabled;
+  }
 
   /**
    * @brief Sets a label/name on an entity.
@@ -202,7 +251,13 @@ public:
    * @param label The label/name to be set.
    *
    */
-  void SetEntityLabel(const Entity &entity, Corrade::Containers::String label);
+  void SetEntityLabel(const Entity &entity, Corrade::Containers::String label) {
+    if (entityLabelList.Has(entity)) {
+      entityLabelList.Get(entity) = label;
+      return;
+    }
+    entityLabelList.Insert(entity, label);
+  }
 
   /**
    * @brief Fetches entity's label/name, if available (i.e. present).
@@ -213,7 +268,15 @@ public:
    * "unknown".
    */
   [[nodiscard("Pointless call of GetEntityLabel")]]
-  Corrade::Containers::StringView GetEntityLabel(const Entity &entity) noexcept;
+  Corrade::Containers::StringView
+  GetEntityLabel(const Entity &entity) noexcept {
+    if (entityLabelList.Has(entity)) {
+      return entityLabelList.Get(entity);
+    }
+
+    static Corrade::Containers::String unknown = "unknown";
+    return unknown;
+  }
 
   // ======== Systems ========
   /**
@@ -259,98 +322,57 @@ public:
     using Traits = Concepts::FunctionTraits<SystemFunction>;
     using returnType = Traits::returnType;
     using arguments = Traits::arguments;
-    using firstArgument = Traits::template argument<0>;
-    constexpr std::size_t componentCount = Traits::argumentCount - 1;
     constexpr bool requiresInstance =
         std::is_member_function_pointer_v<SystemFunction>;
 
-    // Welcome to defensive programming hell
+    // This is no longer hell :D
     static_assert(std::is_void_v<returnType>, "Return type must be void!");
-    static_assert(componentCount > 0,
-                  "A System is required to take at least 1 more "
-                  "argument aside from const Entity&!");
-    static_assert(std::is_same_v<firstArgument, const Entity &>,
-                  "First Argument must be of the type const Entity&!");
     if constexpr (requiresInstance) {
       static_assert(std::is_class_v<Instance>,
                     "Non-static pointer-to-member functions must supply which "
                     "instance to run the function on!");
     }
 
-    // Making sure that everything is infact a component
-    [&]<std::size_t... index>(std::index_sequence<index...>) {
-      static_assert(
-          (std::is_base_of_v<
-               ECS::Component,
-               std::remove_cvref_t<
-                   typename Traits::template argument<index + 1>>> &&
-           ...),
-          "Every argument aside from the first argument must be derived from "
-          "ECS::Component");
-    }(std::make_integer_sequence<std::size_t, componentCount>{});
-
-    // Type erasure nightmare
     System newSystem = Random::GenerateUUID();
     systemFunction internalFunction =
-        [system, instance,
-         requiresInstance](const Entity &entity,
-                           std::span<std::unique_ptr<ECS::Component> *> args) {
+        [system, instance, requiresInstance](decltype(ComponentTuple) &args) {
           [&]<std::size_t... index>(std::index_sequence<index...>) {
-            // This check could be done in World::Step(), however
-            // it is easier (and cheaper I believe) to implement it here
-            if ((args[index]->get()->isEnabled && ...)) [[likely]] {
+            // Making sure that everything is infact a component
+            static_assert((isAComponent<std::remove_cvref_t<
+                               typename Traits::template argument<index>>> &&
+                           ...),
+                          "Every argument must be derived from ECS::Component");
 
-              // Pointer to Member functions
-              if constexpr (requiresInstance) {
-                (instance->*system)(
-                    entity,
-                    (static_cast<typename Traits::template argument<index + 1>>(
-                        *args[index]->get()))...);
-              } else {
-                system(
-                    entity,
-                    (static_cast<typename Traits::template argument<index + 1>>(
-                        *args[index]->get()))...);
+            // Has all the values to run?
+            if (((std::get<std::optional<std::remove_cvref_t<
+                      typename Traits::template argument<index>>>>(args)
+                      .has_value()) &&
+                 ...)) {
+              // Is Everything Enabled?
+              if (((std::get<std::optional<std::remove_cvref_t<
+                        typename Traits::template argument<index>>>>(args)
+                        .value()
+                        .isEnabled) &&
+                   ...)) [[likely]] {
+                // Pointer to Member functions
+                if constexpr (requiresInstance) {
+                  (instance->*system)(
+                      (std::get<std::optional<std::remove_cvref_t<
+                           typename Traits::template argument<index>>>>(args)
+                           .value())...);
+                } else {
+                  system((std::get<std::optional<std::remove_cvref_t<
+                              typename Traits::template argument<index>>>>(args)
+                              .value())...);
+                }
               }
             }
-          }(std::make_integer_sequence<std::size_t, componentCount>{});
+          }(std::make_integer_sequence<std::size_t, Traits::argumentCount>{});
         };
 
-    // No need to cache something that already exists
-    systemCache *newSystemCache;
-    if (cacheRegistry.Has(typeid(arguments))) {
-      newSystemCache = &cacheRegistry.Get(typeid(arguments));
-      ++newSystemCache->userCount;
-    } else {
-      newSystemCache = &cacheRegistry.Insert(
-          typeid(arguments),
-          {typeid(arguments),
-           systemArgumentArray{Corrade::DirectInit, componentCount,
-                               typeid(ECS::Component)},
-           {}});
-
-      // I am sure this can be merged with first IIFE but
-      // it makes it hell to work with
-      auto insertToRegistries = [&](std::type_index typeId, std::size_t index) {
-        newSystemCache->arguments[index] = typeId;
-        if (componentCacheMap.Has(typeId)) {
-          componentCacheMap.Get(typeId).emplace_back(newSystemCache);
-          return;
-        }
-        componentCacheMap.Insert(typeId, {newSystemCache});
-      };
-
-      [&]<std::size_t... index>(std::index_sequence<index...>) {
-        ((insertToRegistries(
-             typeid(typename Traits::template argument<index + 1>), index)),
-         ...);
-      }(std::make_integer_sequence<std::size_t, componentCount>{});
-    }
-
     // Registering the system
-    systemRegistry.Insert(newSystem,
-                          {std::move(internalFunction), typeid(arguments),
-                           newSystemCache, priority, enabled});
+    systemRegistry.Insert(newSystem, {std::move(internalFunction),
+                                      typeid(arguments), priority, enabled});
     systemList[static_cast<int32_t>(priority)].push_back(newSystem);
     return newSystem;
   }
@@ -367,7 +389,9 @@ public:
    * more information.
    */
   [[nodiscard("Pointless call of ListAllSystems")]]
-  std::span<std::vector<System>> ListAllSystems();
+  std::span<std::vector<System>> ListAllSystems() {
+    return systemList;
+  }
 
   /**
    * @brief Checks if a system is enabled/disabled.
@@ -377,7 +401,9 @@ public:
    * @return True if enabled, false otherwise.
    */
   [[nodiscard("Pointless call of GetSystemEnable")]]
-  bool GetSystemEnable(const System &system) noexcept;
+  bool GetSystemEnable(const System &system) noexcept {
+    return systemRegistry.Has(system) && systemRegistry.Get(system).isEnabled;
+  }
 
   /**
    * @brief Enables/disables a system.
@@ -385,7 +411,16 @@ public:
    * @param system System UUID of the system to enable/disable.
    * @param beEnabled True to enable, false to disable.
    */
-  void SetSystemEnable(const System &system, bool beEnabled = true);
+  void SetSystemEnable(const System &system, bool beEnabled = true) {
+    if (!systemRegistry.Has(system)) [[unlikely]] {
+      Logging::LogFormatted(
+          "System {} does not exist therefore it cannot be set!",
+          "ECS/SetSystemEnable", Logging::Warning, system.asString());
+      return;
+    }
+
+    systemRegistry.Get(system).isEnabled = beEnabled;
+  }
 
   /**
    * @brief Force run a system at any point of the execution.
@@ -395,7 +430,20 @@ public:
    * won't care whether the system is enabled or not. Otherwise it will
    * follow the enable/disable rule of the system.
    */
-  void InvokeSystem(const System &system, bool ignoreEnabled = true);
+  void InvokeSystem(const System &system, bool ignoreEnabled = true) {
+    // Same reason as before for why this has to be here
+    systemStorage &storage = systemRegistry.Get(system);
+    if (storage.isEnabled || ignoreEnabled) {
+      for (auto &entry : entityList) {
+        // This check COULD be done in function itself
+        const std::optional<Components::EntityId> &entityId =
+            std::get<std::optional<Components::EntityId>>(entry);
+        if (entityId.value().isEnabled) {
+          storage.function(entry);
+        }
+      }
+    }
+  }
 
   /**
    * @brief Removes a system (if it exists).
@@ -405,7 +453,21 @@ public:
    * @return True if the system existed and was successfully destroyed,
    * false otherwise.
    */
-  bool RemoveSystem(const System &system);
+  bool RemoveSystem(const System &system) {
+    if (systemRegistry.Has(system)) [[unlikely]] {
+      int32_t priority =
+          static_cast<int32_t>(systemRegistry.Get(system).priority);
+      systemList[priority].erase(std::find(systemList[priority].begin(),
+                                           systemList[priority].end(), system));
+      systemRegistry.Remove(system);
+      return true;
+    }
+
+    Logging::LogFormatted("Tried to remove a non-existent system with ID {}",
+                          "ECS/DestroySystem", Logging::Warning,
+                          system.asString());
+    return false;
+  }
 
   // ======== Components ========
   /**
@@ -422,14 +484,24 @@ public:
    */
   template <isAComponent Component, typename... ComponentArgs>
   Component &AddComponent(const Entity &entity, ComponentArgs &&...args) {
-    auto newComponent = entityComponentMap.Insert(
-        entity, typeid(Component), std::make_unique<Component>(args...));
+    using cleanComponent = std::remove_cvref_t<Component>;
+    const Containers::ChunkListRecord &record = entityListRecords.Get(entity);
 
-    ECS::Component *componentPointer = std::get<2>(newComponent).get();
-    triggerHooks<Component>(entity, componentPointer, HookTo::Creation);
-    refreshAndInvalidateCaches<Component>();
+    std::optional<cleanComponent> &rawComponent =
+        std::get<std::optional<cleanComponent>>(entityList.Get(record));
+    if (rawComponent.has_value()) {
+      Logging::LogFormatted(
+          "Entity {} already has component {}! You cannot add a component an "
+          "entity already owns! Throwing...",
+          "ECS/AddComponent", Logging::Error, entity.asString(),
+          typeid(cleanComponent).name());
+    }
 
-    return static_cast<Component &>(*componentPointer);
+    rawComponent.emplace(args...);
+
+    triggerHooks<Component>(entity, HookTo::Creation);
+
+    return rawComponent.value();
   }
 
   /**
@@ -451,49 +523,18 @@ public:
   template <isAComponent Component>
   [[nodiscard("Pointless call of GetComponent")]]
   Component &GetComponent(const Entity &entity) {
-    auto result = entityComponentMap.QueryForValue(entity, typeid(Component));
-    if (!result.has_value()) {
+    using cleanComponent = std::remove_cvref_t<Component>;
+    const Containers::ChunkListRecord &record = entityListRecords.Get(entity);
+
+    std::optional<cleanComponent> &rawComponent =
+        std::get<std::optional<cleanComponent>>(entityList.Get(record));
+    if (!rawComponent.has_value()) {
       Logging::LogFormatted("Entity {} does not have component {}!",
                             "ECS/GetComponent", Logging::Error,
                             entity.asString(), typeid(Component).name());
     }
 
-    return static_cast<Component &>(*result->get());
-  }
-
-  /**
-   * @brief Fetches every instance of a component, if available (i.e.
-   * present).
-   *
-   * @tparam Component Any type that publicly inherits
-   * Tourmaline::Systems::ECS::Component.
-   *
-   * @return A vector of every instance of the specified component and the
-   * entity associated with it. Returns an empty vector if none exist.
-   *
-   * @note This function gives you a reference that will automatically
-   * update itself as more instances of this component get created.
-   * Please cache **the reference** after your first call.
-   *
-   * @warning Each call of this function will rerun the querying.
-   * It is HEAVILY advised that you cache the given reference after first usage.
-   */
-  template <isAComponent Component>
-  [[nodiscard("Pointless call of GetAllOfComponents")]]
-  std::vector<std::pair<const Entity &, Component &>> &GetAllOfComponents() {
-    static std::vector<std::pair<const Entity &, Component &>> result;
-    if (!calledAllComponents.Has(typeid(Component))) {
-      calledAllComponents.Insert(typeid(Component));
-    }
-
-    std::type_index type = typeid(Component);
-    auto queryResult = entityComponentMap.QueryWithKey(type);
-    result.clear();
-    for (const auto &pair : queryResult) {
-      result.emplace_back(pair.first, static_cast<Component &>(*pair.second));
-    }
-
-    return result;
+    return rawComponent.value();
   }
 
   /**
@@ -510,8 +551,12 @@ public:
   template <isAComponent Component>
   [[nodiscard("Pointless call of HasComponent")]]
   bool HasComponent(const Entity &entity) {
-    return entityComponentMap.QueryForValue(entity, typeid(Component))
-        .has_value();
+    using cleanComponent = std::remove_cvref_t<Component>;
+    const Containers::ChunkListRecord &record = entityListRecords.Get(entity);
+
+    std::optional<cleanComponent> &rawComponent =
+        std::get<std::optional<cleanComponent>>(entityList.Get(record));
+    return rawComponent.has_value();
   }
 
   /**
@@ -525,21 +570,14 @@ public:
    * @return True if the component was present and successfully removed, false
    * otherwise.
    *
-   * @warning You cannot remove Tourmaline::Systems::Components::Transform using
-   * this function.
+   * @warning You cannot delete Tourmaline::Systems::Components::EntityId.
    */
   template <isAComponent Component> bool RemoveComponent(const Entity &entity) {
-    static_assert(!std::is_same_v<Component, Components::Transform>,
-                  "Tried to remove Tourmaline::Systems::Components::Transform "
-                  "from an entity. This is not allowed!");
-
-    triggerHooks<Component>(entity, HookTo::Destruction);
-    size_t result = entityComponentMap.RemoveValue(entity, typeid(Component));
-    if (result) {
-      refreshAndInvalidateCaches<Component>();
-    }
-
-    return result;
+    static_assert(
+        !std::is_same_v<std::remove_cvref_t<Component>, Components::EntityId>,
+        "You are not allowed to remove "
+        "Tourmaline::Systems::Components::EntityId!");
+    return removeComponent<Component>(entity);
   }
 
   // ======== Hooks ========
@@ -568,11 +606,13 @@ public:
                Instance *instance = nullptr) {
     using Traits = Concepts::FunctionTraits<HookFunction>;
     using returnType = Traits::returnType;
-    using firstArgument = Traits::template argument<0>;
+    using firstArgument =
+        std::remove_cvref_t<typename Traits::template argument<0>>;
+    using hookedComponent =
+        std::remove_cvref_t<typename Traits::template argument<1>>;
     constexpr bool requiresInstance =
         std::is_member_function_pointer_v<HookFunction>;
 
-    // Welcome to defensive programming hell v2
     static_assert(std::is_void_v<returnType>, "Return type must be void!");
     if constexpr (requiresInstance) {
       static_assert(std::is_class_v<Instance>,
@@ -582,38 +622,41 @@ public:
 
     static_assert(Traits::argumentCount == 2,
                   "A Hook is required to have exactly 2 arguments. First "
-                  "argument being const Entity& and second being the component "
+                  "argument being EntityId and second being the component "
                   "that is being hooked onto!");
-    using hookedComponent = Traits::template argument<1>;
-    static_assert(std::is_same_v<firstArgument, const Entity &>,
-                  "First Argument must be of the type const Entity&!");
-    static_assert(
-        std::is_base_of_v<ECS::Component, std::remove_cvref_t<hookedComponent>>,
-        "Second argument must be derived from "
-        "ECS::Component");
+    static_assert(std::is_same_v<firstArgument, Components::EntityId>,
+                  "First Argument must be EntityId");
+    static_assert(isAComponent<hookedComponent>,
+                  "Second argument must be derived from "
+                  "ECS::Component");
 
     Hook newHook = Random::GenerateUUID();
-    hookFunction internalFunction = [hook, instance,
-                                     requiresInstance](const Entity &entity,
-                                                       ECS::Component *arg) {
-      // Pointer to Member functions
-      if constexpr (requiresInstance) {
-        (instance->*hook)(entity, static_cast<hookedComponent>(*arg));
-      } else {
-        hook(entity, static_cast<hookedComponent>(*arg));
-      };
-    };
+    hookFunction internalFunction =
+        [hook, instance, requiresInstance](decltype(ComponentTuple) &args) {
+          std::optional<Components::EntityId> &firstArgument =
+              std::get<std::optional<Components::EntityId>>(args);
+          std::optional<hookedComponent> &secondArgument =
+              std::get<std::optional<hookedComponent>>(args);
+          // I mean these SHOULD have values but just in case checking
+          if (firstArgument.has_value() && secondArgument.has_value()) {
+            // Pointer to Member functions
+            if constexpr (requiresInstance) {
+              (instance->*hook)(firstArgument.value(), secondArgument.value());
+            } else {
+              hook(firstArgument.value(), secondArgument.value());
+            }
+          }
+        };
 
-    hookStorage *newHookPointer = &hookRegistry.Insert(
-        newHook, hookStorage{std::move(internalFunction), hookPosition,
-                             typeid(hookedComponent), isEnabled});
-
-    if (!hookComponentMap.Has(typeid(hookedComponent))) {
-      hookComponentMap.Insert(typeid(hookedComponent), {newHookPointer});
-    } else {
-      hookComponentMap.Get(typeid(hookedComponent)).push_back(newHookPointer);
+    std::type_index type = typeid(hookedComponent);
+    hookRegistry.Insert(
+        newHook, {std::move(internalFunction), hookPosition, type, isEnabled});
+    if (componentHookMap.Has(type)) {
+      componentHookMap.Get(type).push_back(newHook);
+      return newHook;
     }
 
+    componentHookMap.Insert(type, {newHook});
     return newHook;
   }
 
@@ -625,7 +668,9 @@ public:
    * @return True if enabled, false otherwise.
    */
   [[nodiscard("Pointless call of GetHookEnable")]]
-  bool GetHookEnable(const Hook &hook) noexcept;
+  bool GetHookEnable(const Hook &hook) noexcept {
+    return hookRegistry.Has(hook) && hookRegistry.Get(hook).isEnabled;
+  }
 
   /**
    * @brief Enables/disables a hook.
@@ -633,7 +678,16 @@ public:
    * @param hook Hook UUID of the system to enable/disable.
    * @param beEnabled True to enable, false to disable.
    */
-  void SetHookEnable(const Hook &hook, bool beEnabled = true);
+  void SetHookEnable(const Hook &hook, bool beEnabled = true) {
+    if (!hookRegistry.Has(hook)) [[unlikely]] {
+      Logging::LogFormatted(
+          "Hook {} does not exist therefore it cannot be set!",
+          "ECS/SetHookEnable", Logging::Warning, hook.asString());
+      return;
+    }
+
+    hookRegistry.Get(hook).isEnabled = beEnabled;
+  }
 
   /**
    * @brief Removes a Hook (if it exists).
@@ -643,7 +697,21 @@ public:
    * @return True if the hook existed and was successfully destroyed,
    * false otherwise.
    */
-  bool RemoveHook(const Hook &hook);
+  bool RemoveHook(const Hook &hook) {
+    if (!hookRegistry.Has(hook)) [[unlikely]] {
+      Logging::LogFormatted(
+          "Hook {} does not exist therefore it cannot be removed!",
+          "ECS/RemoveHook", Logging::Warning, hook.asString());
+      return false;
+    }
+
+    hookStorage &storage = hookRegistry.Get(hook);
+
+    std::vector<Hook> &hooks = componentHookMap.Get(storage.hookedComponent);
+    hooks.erase(std::find(hooks.begin(), hooks.end(), storage));
+    hookRegistry.Remove(hook);
+    return true;
+  }
 
   /// @warning Copying is not allowed, since the ECS world is meant to be
   /// a session with its own private session-sensitive variables.
@@ -656,81 +724,58 @@ public:
 private:
   // Useful in insertions
   template <isAComponent ComponentType>
-  void triggerHooks(const Entity &entity, ECS::Component *component,
-                    HookTo position) {
-    if (hookComponentMap.Has(typeid(ComponentType))) [[unlikely]] {
-      std::span<hookStorage *> hooks =
-          hookComponentMap.Get(typeid(ComponentType));
-      for (hookStorage *hook : hooks) {
-        if (hook->isEnabled && (hook->position & position)) [[likely]] {
-          hook->function(entity, component);
-        }
-      }
-    }
-  }
-
-  // Useful in deletions
-  template <isAComponent ComponentType>
   void triggerHooks(const Entity &entity, HookTo position) {
-    if (!HasComponent<ComponentType>(entity)) [[unlikely]] {
+    static std::type_index type = typeid(ComponentType);
+
+    if (!componentHookMap.Has(type)) {
       return;
     }
 
-    if (!hookComponentMap.Has(typeid(ComponentType))) [[unlikely]] {
-      return;
-    }
-
-    std::span<hookStorage *> hooks =
-        hookComponentMap.Get(typeid(ComponentType));
-    for (hookStorage *hook : hooks) {
-      if (hook->isEnabled && (hook->position & position)) [[likely]] {
-        hook->function(entity, static_cast<ECS::Component *>(
-                                   &GetComponent<ComponentType>(entity)));
+    const auto &record = entityListRecords.Get(entity);
+    for (const Hook &hookId : componentHookMap.Get(type)) {
+      hookStorage &hook = hookRegistry.Get(hookId);
+      if (hook.isEnabled &&
+          (hook.position == HookTo::Both || hook.position == position)) {
+        hook.function(entityList.Get(record));
       }
     }
   }
-  template <isAComponent Component> void refreshAndInvalidateCaches() {
-    // Function Caches
-    if (componentCacheMap.Has(typeid(Component))) {
-      for (systemCache *cache : componentCacheMap.Get(typeid(Component))) {
-        cache->isStoring = false;
-      }
+
+  // Secret Remove with no checks :o
+  template <isAComponent Component> bool removeComponent(const Entity &entity) {
+    using cleanComponent = std::remove_cvref_t<Component>;
+    const Containers::ChunkListRecord &record = entityListRecords.Get(entity);
+
+    std::optional<cleanComponent> &rawComponent =
+        std::get<std::optional<cleanComponent>>(entityList.Get(record));
+    if (rawComponent.has_value()) {
+      rawComponent.reset();
+      return true;
     }
 
-    // GetAllComponent cache
-    if (calledAllComponents.Has(typeid(Component))) {
-      std::ignore = GetAllOfComponents<Component>();
-    }
+    triggerHooks<Component>(entity, HookTo::Destruction);
+
+    return false;
   }
 
+  // Entities and Components
   using componentId = std::type_index;
-  Containers::DualkeyMap<Entity, componentId, std::unique_ptr<ECS::Component>>
-      entityComponentMap{};
+
+public:
+  static inline auto ComponentTuple = ComponentList::GetOptionalTuple();
+
+private:
+  Containers::ChunkList<decltype(ComponentTuple)> entityList;
+  Containers::Hashmap<Entity, Containers::ChunkListRecord> entityListRecords;
   Containers::Hashmap<Entity, Corrade::Containers::String> entityLabelList{};
-  Containers::Hashlist<componentId> calledAllComponents;
-  Containers::Hashlist<Entity> usedEntityUUIDs;
 
   // Systems
-  using systemFunction = Corrade::Containers::Function<void(
-      const Entity &, std::span<std::unique_ptr<ECS::Component> *>)>;
-  using componentCache = decltype(entityComponentMap)::MultiQueryResult<Entity>;
-  using componentCacheList =
-      std::vector<decltype(entityComponentMap)::MultiQueryResult<Entity>>;
-  using systemArgumentArray = Corrade::Containers::Array<std::type_index>;
-  using systemArgumentTupleId = std::type_index;
-
-  struct systemCache {
-    systemArgumentTupleId Id;
-    systemArgumentArray arguments;
-    componentCacheList storage;
-    uint32_t userCount = 1;
-    bool isStoring = false;
-  };
+  using systemFunction =
+      Corrade::Containers::Function<void(decltype(ComponentTuple) &)>;
 
   struct systemStorage {
     systemFunction function;
-    systemArgumentTupleId arguments;
-    systemCache *cache;
+    std::type_index arguments;
     SystemPriority priority;
     bool isEnabled = true;
   };
@@ -738,27 +783,18 @@ private:
   Corrade::Containers::StaticArray<
       static_cast<int32_t>(SystemPriority::Final) + 1, std::vector<System>>
       systemList;
-  Containers::Hashmap<systemArgumentTupleId, systemCache> cacheRegistry;
   Containers::Hashmap<System, systemStorage> systemRegistry{};
-  Containers::Hashmap<componentId, std::vector<systemCache *>>
-      componentCacheMap;
-  Containers::Hashlist<Entity> disabledEntityList;
 
   // Hooks
-  using hookFunction =
-      Corrade::Containers::Function<void(const Entity &, ECS::Component *)>;
+  using hookFunction = systemFunction;
   struct hookStorage {
     hookFunction function;
     HookTo position;
-    componentId hookedComponent;
+    std::type_index hookedComponent;
     bool isEnabled = true;
   };
   Containers::Hashmap<Hook, hookStorage> hookRegistry;
-  Containers::Hashmap<componentId, std::vector<hookStorage *>> hookComponentMap;
-
-  // ======== Life-cycle ========
-  void preSystems();
-  void postSystems();
+  Containers::Hashmap<std::type_index, std::vector<Hook>> componentHookMap;
 };
 } // namespace Tourmaline::Systems::ECS
 #endif

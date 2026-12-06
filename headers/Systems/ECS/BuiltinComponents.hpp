@@ -10,7 +10,9 @@
 #ifndef GUARD_TOURMALINE_BUILTIN_COMPONENTS_H
 #define GUARD_TOURMALINE_BUILTIN_COMPONENTS_H
 
+#include "../../Containers/TypeList.hpp"
 #include "../../Types/Matrix.hpp"
+#include "../../Types/UUID.hpp"
 #include <concepts>
 
 /**
@@ -20,17 +22,18 @@
 
 namespace Tourmaline::Systems::ECS {
 
+struct ComponentTag {};
+
 /// @brief Base component that every component must publicly inherit from.
-struct Component {
+template <typename ComponentType,
+          Containers::isTypeList ComponentList = Containers::TypeList<10'000>,
+          bool = ComponentList::template AddType<ComponentType>()>
+struct Component : public ComponentTag {
 public:
   /**
    * @brief Whether or not if the component is enabled.
    */
-  bool isEnabled;
-
-  /// @brief Default constructor for components.
-  Component(bool enabled = true) : isEnabled(enabled) {};
-  virtual ~Component() {};
+  bool isEnabled = true;
 };
 
 /**
@@ -39,13 +42,25 @@ public:
  * Tourmaline::Systems::ECS::Component.
  */
 template <typename T>
-concept isAComponent = std::derived_from<T, ECS::Component>;
+concept isAComponent = std::derived_from<T, ECS::ComponentTag>;
+
 } // namespace Tourmaline::Systems::ECS
 namespace Tourmaline::Systems::Components {
 /**
+ * @brief Fundamental Entity component that every entity in ECS needs to have.
+ * This is mostly here to make the codebase for ECS::World easier to
+ * manage.
+ */
+struct EntityId : public ECS::Component<EntityId> {
+  /**
+   * @brief UUID of the entity that owns it.
+   */
+  const Type::UUID uuid;
+};
+/**
  * @brief Fundamental Transform component that every entity in ECS must have.
  */
-struct Transform : public ECS::Component {
+struct Transform : public ECS::Component<Transform> {
   /**
    * @brief Transformation Matrix used to manipulate an object in 3D space.
    *
@@ -55,10 +70,6 @@ struct Transform : public ECS::Component {
    * @see Magnum::Math::Matrix4
    */
   Type::Matrix Matrix;
-  /**
-   * @brief Constructs a Transform component using Tourmaline::Type::Matrix.
-   */
-  Transform(Type::Matrix matrix = {}) : Matrix(matrix) {}
 };
 } // namespace Tourmaline::Systems::Components
 #endif
