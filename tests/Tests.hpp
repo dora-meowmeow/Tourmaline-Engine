@@ -63,6 +63,9 @@ public:
                    &Tests::ChunkList_Benchmark_NonIteratorWithGaps},
                   chunklistBatchCount);
 #endif
+    addTests({&Tests::Matrix_Create, &Tests::Matrix_GetValues,
+              &Tests::Matrix_RotateQuaternion, &Tests::Matrix_RotateEuler,
+              &Tests::Matrix_Translate, &Tests::Matrix_Scale});
   }
 
   // Tourmaline::Systems::Random
@@ -111,6 +114,14 @@ public:
   void ChunkList_Benchmark_HelperMakeGaps();
   void ChunkList_Benchmark_IteratorWithGaps();
   void ChunkList_Benchmark_NonIteratorWithGaps();
+
+  // Tourmaline::Types::Matrix
+  void Matrix_Create();
+  void Matrix_GetValues();
+  void Matrix_RotateQuaternion();
+  void Matrix_RotateEuler();
+  void Matrix_Translate();
+  void Matrix_Scale();
 
   // Helpers
   void Helper_SwitchSTDOUT(bool fakeSTD);

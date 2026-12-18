@@ -203,6 +203,7 @@ if(TOURMALINE_WITH_TESTS)
     "tests/BitArray.cpp"
     "tests/Hashlist.cpp"
     "tests/ChunkList.cpp"
+    "tests/Matrix.cpp"
   )
 
   target_link_libraries(TourmalineTest
