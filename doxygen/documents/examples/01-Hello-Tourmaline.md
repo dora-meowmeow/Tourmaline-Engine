@@ -13,7 +13,7 @@ Additionally, the steps here are subject to change. Currently, Tourmaline only g
 You must install the following software on your computer.
 
 - git
-- gcc/g++ 14.2 or older (or any compiler that supports C++23)
+- gcc/g++ 14.2 or newer (or any compiler that supports C++23)
 - cmake
 - make
 - GLFW (with development/header files)

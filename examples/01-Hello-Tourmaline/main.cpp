@@ -15,26 +15,24 @@
 using namespace Tourmaline;
 using namespace Systems;
 
-void move(const ECS::Entity &, Components::Transform &transform) {
-  auto &translate = transform.Translate;
-  translate.x() += Random::Generate(10) - 5;
-  translate.y() += Random::Generate(10) - 5;
-  translate.z() += Random::Generate(10) - 5;
+void move(Components::Transform &transform) {
+  transform.Matrix.translate({Random::Generate(10.0f) - 5,
+                              Random::Generate(10.0f) - 5,
+                              Random::Generate(10.0f) - 5});
 }
 
-void rotate(const ECS::Entity &, Components::Transform &transform) {
-  auto &rotate = transform.Rotate;
-  rotate.x() += 1;
+void rotate(Components::Transform &transform) {
+  transform.Matrix.rotate(0.1, {1.0f, 0.0f, 0.0f});
 }
 
-void printLocation(const ECS::Entity &entity,
+void printLocation(const Components::EntityId &entity,
                    Components::Transform &transform) {
-  auto &translate = transform.Translate;
-  auto &rotate = transform.Rotate;
+  auto translate = transform.Matrix.translation();
+  auto rotate = transform.Matrix.getEulerAngles();
 
   Logging::LogFormatted(
       "Entity {} is at location ({}, {}, {}) with X rotation ({})", "Test",
-      Logging::Info, entity.asString(), translate.x(), translate.y(),
+      Logging::Info, entity.uuid.asString(), translate.x(), translate.y(),
       translate.z(), rotate.x());
 }
 
@@ -44,7 +42,7 @@ int main() {
   ECS::World world{};
 
   for (uint8_t x = 0; x < goal; x++) {
-    world.CreateEntity();
+    world.AddComponent<Components::Transform>(world.CreateEntity());
   }
 
   world.AddSystem(&move);
