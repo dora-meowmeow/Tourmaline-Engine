@@ -1431,7 +1431,7 @@
   <compound kind="struct">
     <name>Stats</name>
     <filename>structStats.html</filename>
-    <base>Tourmaline::Systems::ECS::Component&lt; ComponentType, ComponentList, bool &gt;</base>
+    <base>Tourmaline::Systems::ECS::Component&lt; Stats &gt;</base>
   </compound>
   <compound kind="struct">
     <name>Tourmaline::Systems::Components::Transform</name>
@@ -1667,8 +1667,8 @@
       <type>Component &amp;</type>
       <name>AddComponent</name>
       <anchorfile>classTourmaline_1_1Systems_1_1ECS_1_1World.html</anchorfile>
-      <anchor>a3e23229a17753599b5838598f39b4e29</anchor>
-      <arglist>(const Entity &amp;entity, ComponentArgs &amp;&amp;...args)</arglist>
+      <anchor>a52fe7a2bcebc03386c61b866dc1a06a7</anchor>
+      <arglist>(const Entity &amp;entity, bool isEnabled=true, ComponentArgs &amp;&amp;...args)</arglist>
     </member>
     <member kind="function">
       <type>Component &amp;</type>
@@ -1805,7 +1805,7 @@
   </compound>
   <compound kind="page">
     <name>04-ECS-Basics</name>
-    <title>04. ECS Basics - Entities &amp; Components</title>
+    <title>04. ECS - Entities &amp; Components</title>
     <filename>04-ECS-Basics.html</filename>
     <subpage>ECS-Basics-Example.html</subpage>
   </compound>

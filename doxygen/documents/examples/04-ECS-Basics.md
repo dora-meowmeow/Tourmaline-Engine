@@ -1,4 +1,4 @@
-\page 04-ECS-Basics 04. ECS Basics - Entities & Components
+\page 04-ECS-Basics 04. ECS - Entities & Components
 
 \warning AS OF 2026-12-06 THIS EXAMPLE IS OBSOLETE AND WILL BE REWRITTEN!
 
@@ -96,10 +96,11 @@ int main() {
 
 # Getting components
 
-By default, every entity will have the \ref Tourmaline::Systems::Components::Transform component. This component __cannot__ be deleted. We can get a component owned by an entity by using \ref Tourmaline::Systems::ECS::World::GetComponent. This function will return a reference to the component which you can freely modify. The reference will __never__ go stale during its lifetime, so if you find yourself getting the same component over and over again. It would be wise to cache it. Systems by default cache each component they fetch.
+By default, every entity will have the \ref Tourmaline::Systems::Components::EntityId component. This component __cannot__ be deleted. We can get a component owned by an entity by using \ref Tourmaline::Systems::ECS::World::GetComponent. This function will return a reference to the component which you can freely modify. The reference will __never__ go stale during its lifetime, so if you find yourself getting the same component over and over again. It would be wise to cache it. Systems by default cache each component they fetch.
 
 ```c++
 #include <Tourmaline/Systems/ECS.hpp>
+#include <Tourmaline/Systems/ECS/BuiltinComponents.hpp>
 
 using namespace Tourmaline;
 using namespace Tourmaline::Systems;
@@ -112,18 +113,26 @@ int main() {
       world.CreateEntity(false, Type::UUID("6B62E1F98D234BE92E6D93A3C7B0FDCA"));
 
   // Each ECS::Entity will have a default component of
-  // Tourmaline::Systems::Components::Transform.
+  // Tourmaline::Systems::Components::EntityId.
   //
   // References are designed to NEVER go stale. So feel free to cache them and
   // reuse them.
-  Components::Transform &playerTransform =
-      world.GetComponent<Components::Transform>(player);
+  Components::EntityId &id = world.GetComponent<Components::EntityId>(player);
 
-  // Changes done will directly affect the component itself.
-  playerTransform.matrix.translation() = {3, 0.5, -10.2};
+  // You can access and modify the data as you wish (it is just a reference
+  // afterall).
+  Logging::LogFormatted(
+      "player's UUID is {} (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)",
+      "Example", Logging::Info, id.uuid.asString());
 
   return 0;
 }
+```
+
+Output:
+
+```bash
+[Info@Example] player's UUID is 6B62E1F98D234BE92E6D93A3C7B0FDCA (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)
 ```
 
 # Creating custom components
@@ -134,12 +143,14 @@ Components are defined as any struct that inherits \ref Tourmaline::Systems::ECS
 
 ```c++
 #include <Tourmaline/Systems/ECS.hpp>
+#include <Tourmaline/Systems/ECS/BuiltinComponents.hpp>
 
 using namespace Tourmaline;
 using namespace Tourmaline::Systems;
 
 // Every component must publicly inherit ECS::Component.
-struct Stats : public ECS::Component {
+// Additionally first template argument must be name of the component (CRTP).
+struct Stats : public ECS::Component<Stats> {
   double HP = 100, maxHP = 100;
   double mana = 200, maxMana = 200;
 };
@@ -151,10 +162,11 @@ int main() {
   ECS::Entity player =
       world.CreateEntity(false, Type::UUID("6B62E1F98D234BE92E6D93A3C7B0FDCA"));
 
-  Components::Transform &playerTransform =
-      world.GetComponent<Components::Transform>(player);
+  Components::EntityId &id = world.GetComponent<Components::EntityId>(player);
 
-  playerTransform.matrix.translation() = {3, 0.5, -10.2};
+  Logging::LogFormatted(
+      "player's UUID is {} (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)",
+      "Example", Logging::Info, id.uuid.asString());
 
   return 0;
 }
@@ -166,11 +178,12 @@ You can add a new component to an entity by using \ref Tourmaline::Systems::ECS:
 
 ```c++
 #include <Tourmaline/Systems/ECS.hpp>
+#include <Tourmaline/Systems/ECS/BuiltinComponents.hpp>
 
 using namespace Tourmaline;
 using namespace Tourmaline::Systems;
 
-struct Stats : public ECS::Component {
+struct Stats : public ECS::Component<Stats> {
   double HP = 100, maxHP = 100;
   double mana = 200, maxMana = 200;
 };
@@ -182,10 +195,11 @@ int main() {
   ECS::Entity player =
       world.CreateEntity(false, Type::UUID("6B62E1F98D234BE92E6D93A3C7B0FDCA"));
 
-  Components::Transform &playerTransform =
-      world.GetComponent<Components::Transform>(player);
+  Components::EntityId &id = world.GetComponent<Components::EntityId>(player);
 
-  playerTransform.matrix.translation() = {3, 0.5, -10.2};
+  Logging::LogFormatted(
+      "player's UUID is {} (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)",
+      "Example", Logging::Info, id.uuid.asString());
 
   // The first two arguments are always the same: Which entity to add the
   // component to, and whether it should be enabled on creation. The remaining
@@ -207,15 +221,16 @@ int main() {
 
 # Enabling/disabling entities and components
 
-While currently not useful for this example, it is important to know for the ECS Advanced example how to enable and disable entities and components. For disabling entities we can use \ref Tourmaline::Systems::ECS::World::SetEntityEnable, for components you can just set `.isEnabled` to `true` or `false`.
+While currently not useful for this example, it is important to know for the ECS Advanced example how to enable and disable entities and components. For disabling entities we can use \ref Tourmaline::Systems::ECS::World::SetEntityEnable or alternatively you can set EntityId component's `.isEnabled` to `true` or `false`. For components you can just set `.isEnabled` to `true` or `false`.
 
 ```c++
 #include <Tourmaline/Systems/ECS.hpp>
+#include <Tourmaline/Systems/ECS/BuiltinComponents.hpp>
 
 using namespace Tourmaline;
 using namespace Tourmaline::Systems;
 
-struct Stats : public ECS::Component {
+struct Stats : public ECS::Component<Stats> {
   double HP = 100, maxHP = 100;
   double mana = 200, maxMana = 200;
 };
@@ -227,12 +242,14 @@ int main() {
   ECS::Entity player =
       world.CreateEntity(false, Type::UUID("6B62E1F98D234BE92E6D93A3C7B0FDCA"));
 
-  Components::Transform &playerTransform =
-      world.GetComponent<Components::Transform>(player);
+  Components::EntityId &id = world.GetComponent<Components::EntityId>(player);
 
-  playerTransform.matrix.translation() = {3, 0.5, -10.2};
+  Logging::LogFormatted(
+      "player's UUID is {} (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)",
+      "Example", Logging::Info, id.uuid.asString());
 
   world.AddComponent<Stats>(player, true, 200, 200);
+
   Stats &entitysStats = world.AddComponent<Stats>(entity, true);
 
   // Every component has the attribute isEnabled, which you can use to
@@ -244,6 +261,9 @@ int main() {
   // This function has a get variant named GetEntityEnable.
   world.SetEntityEnable(player, true);
 
+  // Or alternatively set EntityId itself.
+  id.isEnabled = true;
+
   return 0;
 }
 ```
@@ -254,11 +274,12 @@ It can be quite beneficial to know which entity UUID stands for which entity. Th
 
 ```c++
 #include <Tourmaline/Systems/ECS.hpp>
+#include <Tourmaline/Systems/ECS/BuiltinComponents.hpp>
 
 using namespace Tourmaline;
 using namespace Tourmaline::Systems;
 
-struct Stats : public ECS::Component {
+struct Stats : public ECS::Component<Stats> {
   double HP = 100, maxHP = 100;
   double mana = 200, maxMana = 200;
 };
@@ -270,16 +291,20 @@ int main() {
   ECS::Entity player =
       world.CreateEntity(false, Type::UUID("6B62E1F98D234BE92E6D93A3C7B0FDCA"));
 
-  Components::Transform &playerTransform =
-      world.GetComponent<Components::Transform>(player);
+  Components::EntityId &id = world.GetComponent<Components::EntityId>(player);
 
-  playerTransform.matrix.translation() = {3, 0.5, -10.2};
+  Logging::LogFormatted(
+      "player's UUID is {} (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)",
+      "Example", Logging::Info, id.uuid.asString());
 
   world.AddComponent<Stats>(player, true, 200, 200);
+
   Stats &entitysStats = world.AddComponent<Stats>(entity, true);
 
   entitysStats.isEnabled = false;
+
   world.SetEntityEnable(player, true);
+  id.isEnabled = true;
 
   // We also can label each entity to know which UUIDs stand for what.
   //
@@ -289,8 +314,8 @@ int main() {
   // Entities with no label set will automatically be labeled as "unknown".
   auto entityName = world.GetEntityLabel(entity);
   auto playerName = world.GetEntityLabel(player);
-  Logging::Log(entityName, "Game");
-  Logging::Log(playerName, "Game");
+  Logging::Log(entityName, "Example");
+  Logging::Log(playerName, "Example");
 
   return 0;
 }
@@ -299,8 +324,9 @@ int main() {
 Output:
 
 ```bash
- [Info@Game] unknown
- [Info@Game] Player Character
+ [Info@Example] player's UUID is 6B62E1F98D234BE92E6D93A3C7B0FDCA (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)
+ [Info@Example] unknown
+ [Info@Example] Player Character
 ```
 
 # Checking and destroying entities
@@ -309,11 +335,12 @@ Just as you can create entities, you can also destroy them by using \ref Tourmal
 
 ```c++
 #include <Tourmaline/Systems/ECS.hpp>
+#include <Tourmaline/Systems/ECS/BuiltinComponents.hpp>
 
 using namespace Tourmaline;
 using namespace Tourmaline::Systems;
 
-struct Stats : public ECS::Component {
+struct Stats : public ECS::Component<Stats> {
   double HP = 100, maxHP = 100;
   double mana = 200, maxMana = 200;
 };
@@ -325,22 +352,27 @@ int main() {
   ECS::Entity player =
       world.CreateEntity(false, Type::UUID("6B62E1F98D234BE92E6D93A3C7B0FDCA"));
 
-  Components::Transform &playerTransform =
-      world.GetComponent<Components::Transform>(player);
+  Components::EntityId &id = world.GetComponent<Components::EntityId>(player);
 
-  playerTransform.matrix.translation() = {3, 0.5, -10.2};
+  Logging::LogFormatted(
+      "player's UUID is {} (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)",
+      "Example", Logging::Info, id.uuid.asString());
 
   world.AddComponent<Stats>(player, true, 200, 200);
+
   Stats &entitysStats = world.AddComponent<Stats>(entity, true);
 
   entitysStats.isEnabled = false;
+
   world.SetEntityEnable(player, true);
+  id.isEnabled = true;
 
   world.SetEntityLabel(player, "Player Character");
+
   auto entityName = world.GetEntityLabel(entity);
   auto playerName = world.GetEntityLabel(player);
-  Logging::Log(entityName, "Game");
-  Logging::Log(playerName, "Game");
+  Logging::Log(entityName, "Example");
+  Logging::Log(playerName, "Example");
 
   // We can destroy entities with this function.
   //
@@ -350,7 +382,7 @@ int main() {
     // You can also check if the entity was successfully deleted using the
     // returned value. True if so, and false if deletion was unsuccessful.
     bool isDeleted = world.DestroyEntity(entity);
-    Logging::LogFormatted("Is entity deleted successfully? {}", "Game",
+    Logging::LogFormatted("Is entity deleted successfully? {}", "Example",
                           Logging::Info, isDeleted);
   }
 
@@ -361,7 +393,10 @@ int main() {
 Output:
 
 ```bash
- [Info@Game] Is entity deleted successfully? 1
+ [Info@Example] player's UUID is 6B62E1F98D234BE92E6D93A3C7B0FDCA (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)
+ [Info@Example] unknown
+ [Info@Example] Player Character
+ [Info@Example] Is entity deleted successfully? 1
 ```
 
 # Checking and detroying components
@@ -370,11 +405,12 @@ Just like entities, components can also be checked to see whether they exist and
 
 ```c++
 #include <Tourmaline/Systems/ECS.hpp>
+#include <Tourmaline/Systems/ECS/BuiltinComponents.hpp>
 
 using namespace Tourmaline;
 using namespace Tourmaline::Systems;
 
-struct Stats : public ECS::Component {
+struct Stats : public ECS::Component<Stats> {
   double HP = 100, maxHP = 100;
   double mana = 200, maxMana = 200;
 };
@@ -386,26 +422,31 @@ int main() {
   ECS::Entity player =
       world.CreateEntity(false, Type::UUID("6B62E1F98D234BE92E6D93A3C7B0FDCA"));
 
-  Components::Transform &playerTransform =
-      world.GetComponent<Components::Transform>(player);
+  Components::EntityId &id = world.GetComponent<Components::EntityId>(player);
 
-  playerTransform.matrix.translation() = {3, 0.5, -10.2};
+  Logging::LogFormatted(
+      "player's UUID is {} (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)",
+      "Example", Logging::Info, id.uuid.asString());
 
   world.AddComponent<Stats>(player, true, 200, 200);
+
   Stats &entitysStats = world.AddComponent<Stats>(entity, true);
 
   entitysStats.isEnabled = false;
+
   world.SetEntityEnable(player, true);
+  id.isEnabled = true;
 
   world.SetEntityLabel(player, "Player Character");
+
   auto entityName = world.GetEntityLabel(entity);
   auto playerName = world.GetEntityLabel(player);
-  Logging::Log(entityName, "Game");
-  Logging::Log(playerName, "Game");
+  Logging::Log(entityName, "Example");
+  Logging::Log(playerName, "Example");
 
   if (world.EntityExists(entity)) {
     bool isDeleted = world.DestroyEntity(entity);
-    Logging::LogFormatted("Is entity deleted successfully? {}", "Game",
+    Logging::LogFormatted("Is entity deleted successfully? {}", "Example",
                           Logging::Info, isDeleted);
   }
 
@@ -417,7 +458,7 @@ int main() {
     // Tourmaline::Systems::Components::Transform cannot be destroyed!
     bool isDeleted = world.RemoveComponent<Stats>(player);
     Logging::LogFormatted(
-        "Is player's Stats component deleted successfully? {}", "Game",
+        "Is player's Stats component deleted successfully? {}", "Example",
         Logging::Info, isDeleted);
   }
 
@@ -428,7 +469,11 @@ int main() {
 Output:
 
 ```bash
-  [Info@Game] Is player's Stats component deleted successfully? 1
+ [Info@Example] player's UUID is 6B62E1F98D234BE92E6D93A3C7B0FDCA (expected to be 6B62E1F98D234BE92E6D93A3C7B0FDCA)
+ [Info@Example] unknown
+ [Info@Example] Player Character
+ [Info@Example] Is entity deleted successfully? 1
+ [Info@Example] Is player's Stats component deleted successfully? 1
 ```
 
 # Further reading
