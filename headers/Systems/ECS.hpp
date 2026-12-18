@@ -135,8 +135,7 @@ public:
 
     auto record = entityList.Insert({});
     entityListRecords.Insert(newEntity, record);
-    AddComponent<Components::EntityId>(
-        newEntity, Components::EntityId{{.isEnabled = isEnabled}, newEntity});
+    AddComponent<Components::EntityId>(newEntity, isEnabled, newEntity);
 
     if (!isEnabled) {
       SetEntityEnable(newEntity, isEnabled);
@@ -487,10 +486,13 @@ public:
    *
    * @param entity Entity UUID of the entity to which the component will be
    * added.
+   * @param isEnabled True if the entity should be active on creation,
+   * false otherwise.
    * @param args Arguments to construct the component.
    */
   template <isAComponent Component, typename... ComponentArgs>
-  Component &AddComponent(const Entity &entity, ComponentArgs &&...args) {
+  Component &AddComponent(const Entity &entity, bool isEnabled = true,
+                          ComponentArgs &&...args) {
     using cleanComponent = std::remove_cvref_t<Component>;
     const Containers::ChunkListRecord &record = entityListRecords.Get(entity);
 
@@ -504,7 +506,7 @@ public:
           typeid(cleanComponent).name());
     }
 
-    rawComponent.emplace(args...);
+    rawComponent.emplace(cleanComponent{{{}, isEnabled}, args...});
 
     triggerHooks<Component>(entity, HookTo::Creation);
 
