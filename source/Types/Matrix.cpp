@@ -9,6 +9,7 @@
 
 #include "Magnum/Math/Angle.h"
 #include "Magnum/Math/Math.h"
+#include "Magnum/Math/Matrix3.h" // IWYU pragma: keep
 #include "Magnum/Math/Matrix4.h"
 #include "Magnum/Math/Quaternion.h"
 
@@ -33,28 +34,25 @@ Type::Matrix::getEulerAngles(Tourmaline::Type::AngleUnit anglesIn) const {
 
 Type::Matrix &Type::Matrix::rotateEuler(const Vector3<float> &angles,
                                         Apply order, AngleUnit anglesIn) {
-  Matrix4<float> rotation;
-  if (anglesIn == AngleUnit::Radians) [[likely]] {
-    rotation = Matrix4::rotationX(Rad(angles.x())) *
-               Matrix4::rotationY(Rad(angles.y())) *
-               Matrix4::rotationZ(Rad(angles.z()));
+  // I regret adding euler angles
+  Quaternion<float> rotation;
+  Vector3<Rad<float>> radAngles;
+  if (anglesIn == AngleUnit::Degrees) {
+    radAngles = Vector3<Rad<float>>(Vector3<Deg<float>>(angles));
   } else {
-    rotation = Matrix4::rotationX(Deg(angles.x())) *
-               Matrix4::rotationY(Deg(angles.y())) *
-               Matrix4::rotationZ(Deg(angles.z()));
+    radAngles = Vector3<Rad<float>>(angles);
   }
 
-  if (order == Apply::Locally) {
-    *this = *this * rotation;
-    return *this;
-  }
+  rotation =
+      Quaternion<float>::rotation(radAngles.z(), Vector3<float>::zAxis()) *
+      Quaternion<float>::rotation(radAngles.y(), Vector3<float>::yAxis()) *
+      Quaternion<float>::rotation(radAngles.x(), Vector3<float>::xAxis());
 
-  *this = rotation * *this;
-  return *this;
+  return rotateQuaternion(rotation, order);
 }
 
 Magnum::Math::Quaternion<float> Type::Matrix::getQuaternion() const {
-  return Magnum::Math::Quaternion<float>::fromMatrix(this->rotation());
+  return Magnum::Math::Quaternion<float>::fromMatrix(rotation());
 }
 
 Type::Matrix &Type::Matrix::rotate(float angle,
@@ -83,14 +81,14 @@ Type::Matrix &Type::Matrix::rotate(float angle,
 Type::Matrix &
 Type::Matrix::rotateQuaternion(Magnum::Math::Quaternion<float> quaternion,
                                Apply order) {
-  static Vector3<float> center{0.0f};
-  Matrix4<float> rotation = Matrix4<float>::from(quaternion.toMatrix(), center);
-
   if (order == Apply::Locally) {
-    *this = *this * rotation;
+    *this =
+        Matrix4::from(rotationScaling() * quaternion.toMatrix(), translation());
     return *this;
   }
-  *this = rotation * *this;
+
+  *this =
+      Matrix4::from(quaternion.toMatrix() * rotationScaling(), translation());
 
   return *this;
 }
@@ -99,16 +97,19 @@ Type::Matrix &
 Type::Matrix::translate(const Magnum::Math::Vector3<float> &position,
                         Apply order) {
   if (order == Apply::Locally) {
-    *this = *this * Matrix::translation(position);
+    Matrix3x3<float> normalizedAxies = rotation();
+    translation() += position.x() * normalizedAxies[0] +
+                     position.y() * normalizedAxies[1] +
+                     position.z() * normalizedAxies[2];
     return *this;
   }
-  *this = Matrix::translation(position) * *this;
+  translation() += position;
   return *this;
 }
 
 Type::Matrix &
 Type::Matrix::setTranslation(const Magnum::Math::Vector3<float> &position) {
-  this->translation() = position;
+  translation() = position;
   return *this;
 }
 
@@ -128,7 +129,7 @@ Type::Matrix &Type::Matrix::scale(float scaleBy, Apply order) {
 
 Type::Matrix &
 Type::Matrix::setScaling(const Magnum::Math::Vector3<float> &scale) {
-  Matrix3x3<float> top = this->rotation();
+  Matrix3x3<float> top = rotation();
   // Trying best to preserve rotation
   for (uint8_t index = 0; index < 3; index++) {
     (*this)[index][index] = scale[index] * top[index][index];

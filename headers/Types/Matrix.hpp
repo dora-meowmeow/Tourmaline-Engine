@@ -46,7 +46,8 @@ public:
   static constexpr uint8_t Columns = Matrix4<float>::Cols;
 
   /**
-   * @brief Rows * Columns. Basically the count of every cell/element of the matrix.
+   * @brief Rows * Columns. Basically the count of every cell/element of the
+   * matrix.
    */
   static constexpr uint8_t Elements = Rows * Columns;
 
@@ -96,7 +97,7 @@ public:
    * @see Tourmaline::Type::Apply
    */
   Matrix &translate(const Magnum::Math::Vector3<float> &offset,
-                    Apply order = Apply::Locally);
+                    Apply order = Apply::Globally);
 
   /**
    * @brief Sets the position/translation for the matrix.
@@ -114,8 +115,8 @@ public:
    *
    * @param angle Rotation angle on given axis. Positive means
    * counter-clockwise.
-   * @param rotationAxis This can be thought of as a normal to the 2D plane where the
-   * rotation will occur. This value cannot have a magnitude of zero.
+   * @param rotationAxis This can be thought of as a normal to the 2D plane
+   * where the rotation will occur. This value cannot have a magnitude of zero.
    * @param order Whether the rotation should be applied locally or from
    * a global axis.
    * @param anglesIn Specifies if angles are in radians or degrees.
@@ -147,7 +148,7 @@ public:
   Matrix &rotateQuaternion(Magnum::Math::Quaternion<float> quaternion,
                            Apply order = Apply::Locally);
   /**
-   * @brief Rotates the matrix using Euler angles.
+   * @brief Rotates the matrix using Euler angles in XYZ.
    *
    * @param angles Rotation angles on the XY, XZ, and YZ planes. Positive means
    * counter-clockwise.
@@ -172,7 +173,7 @@ public:
                       AngleUnit anglesIn = AngleUnit::Radians);
   // Rotation Get
   /**
-   * @brief Returns the current rotation on the matrix as Euler angles.
+   * @brief Returns the current rotation on the matrix as Euler angles in XYZ.
    *
    * @param anglesIn Which unit the angles should be in.
    *
@@ -226,7 +227,7 @@ public:
   /**
    * @brief Sets the scale of the matrix.
    *
-   * @param scale What the matrix's scale on the X, Y, and Z axes (individually) 
+   * @param scale What the matrix's scale on the X, Y, and Z axes (individually)
    * should be equal to.
    *
    * @return A reference to the matrix itself for method chaining.
