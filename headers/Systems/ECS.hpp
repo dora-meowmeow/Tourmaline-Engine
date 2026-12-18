@@ -756,12 +756,10 @@ private:
     std::optional<cleanComponent> &rawComponent =
         std::get<std::optional<cleanComponent>>(entityList.Get(record));
     if (rawComponent.has_value()) {
+      triggerHooks<Component>(entity, HookTo::Destruction);
       rawComponent.reset();
       return true;
     }
-
-    triggerHooks<Component>(entity, HookTo::Destruction);
-
     return false;
   }
 
