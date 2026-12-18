@@ -22,7 +22,8 @@ struct Status : public ECS::Component<Status> {
   int Mana = 50;
   float Sprint = 5.0f;
 };
-constexpr uint32_t ecsGoal = 50'000;
+
+constexpr uint32_t ecsGoal = 500'000;
 ECS::World world;
 
 void moveWithRandom(Components::Transform &transform, Status) {
