@@ -21,7 +21,11 @@
  */
 
 namespace Tourmaline::Systems::ECS {
-
+/// @brief Used for when you need to know if a type inherits from
+/// Tourmaline::Systems::ECS::Component.
+///
+/// @note if you want to know if a type is a component use isAComponent concept
+/// instead.
 struct ComponentTag {};
 
 /// @brief Base component that every component must publicly inherit from.
@@ -69,7 +73,7 @@ struct Transform : public ECS::Component<Transform> {
    * @see Tourmaline::Type::Matrix
    * @see Magnum::Math::Matrix4
    */
-  Type::Matrix Matrix;
+  Type::Matrix Matrix{};
 };
 } // namespace Tourmaline::Systems::Components
 #endif

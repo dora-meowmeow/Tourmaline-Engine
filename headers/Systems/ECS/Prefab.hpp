@@ -37,6 +37,14 @@ public:
   using tupleSignature = decltype(components);
 
   /**
+   * @brief Tries to default construct every component.
+   * @note While doing this should not cause any major issues, it is still not
+   * recommended. Since any component that has a member that is declared but not
+   * set any value will have a random value.
+   */
+  Prefab() : components() {}
+
+  /**
    * @brief Constructs a prefab with the given arguments.
    * @param arguments These arguments are forwarded to construct each component
    * inside the prefab.
