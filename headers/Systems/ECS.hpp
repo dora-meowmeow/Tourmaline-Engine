@@ -100,7 +100,7 @@ public:
     for (uint8_t priority = static_cast<int8_t>(SystemPriority::Start);
          priority <= static_cast<int8_t>(SystemPriority::Final); priority++) {
       for (const System &system : systemList[priority]) {
-        InvokeSystem(system);
+        InvokeSystem(system, false);
       }
     }
   }
