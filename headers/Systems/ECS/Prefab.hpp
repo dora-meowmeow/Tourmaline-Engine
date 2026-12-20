@@ -61,11 +61,22 @@ public:
   /**
    * @brief Fetches one specified component from the internal tuple.
    * @tparam Component any class that satisfies the
-   * Tourmaline::Systems::Ecs::isAcomponent concept.
+   * Tourmaline::Systems::ECS::isAComponent concept.
    * Must be a component type that is already inside this prefab.
    * @return A reference to the requested component.
    */
   template <isAComponent Component> Component &GetComponent() {
+    return std::get<Component>(components);
+  };
+
+  /**
+   * @brief Copies one specified component from the internal tuple.
+   * @tparam Component any class that satisfies the
+   * Tourmaline::Systems::ECS::isAComponent concept.
+   * Must be a component type that is already inside this prefab.
+   * @return A reference to the requested component.
+   */
+  template <isAComponent Component> Component GetComponent() const {
     return std::get<Component>(components);
   };
 };
