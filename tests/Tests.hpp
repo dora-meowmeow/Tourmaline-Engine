@@ -26,6 +26,15 @@ public:
                   randomBatchCount);
 #endif
     // ECS
+    addTests({&Tests::ECS_WorldCreate, &Tests::ECS_EntityCreate,
+              &Tests::ECS_EntityExists, &Tests::ECS_EntityLabel,
+              &Tests::ECS_ComponentCreate, &Tests::ECS_ComponentHas,
+              &Tests::ECS_EntityDestroy, &Tests::ECS_EntityPrefabCreate,
+              &Tests::ECS_ComponentGet, &Tests::ECS_ComponentDestroy,
+              &Tests::ECS_HookCreate, &Tests::ECS_HookRun,
+              &Tests::ECS_HookDestroy, &Tests::ECS_SystemCreate,
+              &Tests::ECS_SystemPriority, &Tests::ECS_SystemInvoke,
+              &Tests::ECS_WorldStep, &Tests::ECS_SystemDestroy});
 #ifdef TOURMALINE_WITH_BENCHMARKS
     addBenchmarks({&Tests::ECS_Benchmark_GoalCreate}, 1);
     addBenchmarks({&Tests::ECS_Benchmark_Step}, stepBatchCount);
@@ -74,6 +83,25 @@ public:
   void Random_Benchmark_GeneratingIntegers();
 
   // Tourmaline::Systems::ECS
+  void ECS_WorldCreate();
+  void ECS_EntityCreate();
+  void ECS_EntityExists();
+  void ECS_EntityLabel();
+  void ECS_ComponentCreate();
+  void ECS_ComponentHas();
+  void ECS_EntityDestroy();
+  void ECS_EntityPrefabCreate();
+  void ECS_ComponentGet();
+  void ECS_ComponentDestroy();
+  void ECS_HookCreate();
+  void ECS_HookRun();
+  void ECS_HookDestroy();
+  void ECS_SystemCreate();
+  void ECS_SystemPriority();
+  void ECS_SystemInvoke();
+  void ECS_WorldStep();
+  void ECS_SystemDestroy();
+
   static constexpr uint32_t multiStepBatchCount = 5, stepBatchCount = 20;
   void ECS_Benchmark_GoalCreate();
   void ECS_Benchmark_Step();

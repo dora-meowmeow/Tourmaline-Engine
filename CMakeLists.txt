@@ -197,6 +197,7 @@ if(TOURMALINE_WITH_TESTS)
   add_executable(TourmalineTest
     "tests/Tests.cpp"
     "tests/Random.cpp"
+    "tests/ECS_Benchmark.cpp"
     "tests/ECS.cpp"
     "tests/Logging.cpp"
     "tests/Serialization.cpp"
