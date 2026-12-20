@@ -681,8 +681,8 @@ public:
     };
 
     std::type_index type = typeid(hookedComponent);
-    hookRegistry.Insert(
-        newHook, {std::move(internalFunction), hookPosition, type, isEnabled});
+    hookRegistry.Insert(newHook, {newHook, std::move(internalFunction),
+                                  hookPosition, type, isEnabled});
     if (componentHookMap.Has(type)) {
       componentHookMap.Get(type).push_back(newHook);
       return newHook;
@@ -740,7 +740,7 @@ public:
     hookStorage &storage = hookRegistry.Get(hook);
 
     std::vector<Hook> &hooks = componentHookMap.Get(storage.hookedComponent);
-    hooks.erase(std::find(hooks.begin(), hooks.end(), storage));
+    hooks.erase(std::find(hooks.begin(), hooks.end(), storage.ID));
     hookRegistry.Remove(hook);
     return true;
   }
@@ -818,6 +818,7 @@ private:
   // Hooks
   using hookFunction = systemFunction;
   struct hookStorage {
+    Hook ID;
     hookFunction function;
     HookTo position;
     std::type_index hookedComponent;
