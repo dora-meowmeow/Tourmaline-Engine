@@ -165,13 +165,11 @@ public:
                           Type::UUID presetUUID = Type::UUID::Empty) {
     Entity entity = CreateEntity(isEnabled, presetUUID);
 
-    using tupleSignature = decltype(prefab)::tupleSignature;
     [&]<std::size_t... index>(std::index_sequence<index...>) {
-      // Until I add DKM each component will be added individually
-      (AddComponent<std::tuple_element_t<index, tupleSignature>>(
-           entity, std::get<index>(prefab.GetTuple())),
+      (AddComponent<Components>(entity, true,
+                                prefab.template GetComponent<Components>()),
        ...);
-    }(std::make_index_sequence<std::tuple_size_v<tupleSignature>>{});
+    }(std::make_index_sequence<sizeof...(Components)>{});
 
     return entity;
   }
@@ -506,7 +504,24 @@ public:
           typeid(cleanComponent).name());
     }
 
-    rawComponent.emplace(cleanComponent{{{}, isEnabled}, args...});
+    // I have been balancing between these three
+    // and just got sick of it. Decided to deal with
+    // every possible case... hopefully :crossing_fingers:
+    using argsTuple = std::tuple<ComponentArgs...>;
+    if constexpr (std::tuple_size_v<argsTuple> > 0) {
+      using firstArg = std::remove_cvref_t<std::tuple_element_t<0, argsTuple>>;
+      if constexpr (std::same_as<cleanComponent, firstArg>) {
+        // Full constructor case
+        rawComponent.emplace(std::forward<ComponentArgs>(args)...);
+      } else {
+        // Argument only case
+        rawComponent.emplace(cleanComponent{
+            {{}, isEnabled}, std::forward<ComponentArgs>(args)...});
+      }
+    } else {
+      // No arguments/Default construction
+      rawComponent.emplace(cleanComponent{{{}, isEnabled}});
+    }
 
     triggerHooks<Component>(entity, HookTo::Creation);
 
