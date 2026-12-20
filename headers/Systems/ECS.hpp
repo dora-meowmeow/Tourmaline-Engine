@@ -204,11 +204,13 @@ public:
     // Should trigger hooks automatically
     // Added & to make it run at runtime
     [&]<std::size_t... index>(std::index_sequence<index...>) {
-      (removeComponent<
-           std::tuple_element_t<index, decltype(ComponentList::GetTuple())>>(
-           entity),
+      (removeComponent<std::tuple_element_t<
+           index + 1, decltype(ComponentList::GetTuple())>>(entity),
        ...);
-    }(std::make_index_sequence<ComponentList::GetCount()>{});
+    }(std::make_index_sequence<ComponentList::GetCount() - 1>{});
+
+    // Had to be done last. Since without this no other hook would fire
+    removeComponent<Components::EntityId>(entity);
 
     // A very rare situation might happen to make this not trigger
     if (entityList.Remove(record)) [[likely]] {
@@ -655,22 +657,28 @@ public:
                   "ECS::Component");
 
     Hook newHook = Random::GenerateUUID();
-    hookFunction internalFunction =
-        [hook, instance, requiresInstance](decltype(ComponentTuple) &args) {
-          std::optional<Components::EntityId> &firstArgument =
-              std::get<std::optional<Components::EntityId>>(args);
-          std::optional<hookedComponent> &secondArgument =
-              std::get<std::optional<hookedComponent>>(args);
-          // I mean these SHOULD have values but just in case checking
-          if (firstArgument.has_value() && secondArgument.has_value()) {
-            // Pointer to Member functions
-            if constexpr (requiresInstance) {
-              (instance->*hook)(firstArgument.value(), secondArgument.value());
-            } else {
-              hook(firstArgument.value(), secondArgument.value());
-            }
-          }
-        };
+    hookFunction internalFunction = [hook, instance, requiresInstance,
+                                     newHook](decltype(ComponentTuple) &args) {
+      std::optional<Components::EntityId> &firstArgument =
+          std::get<std::optional<Components::EntityId>>(args);
+      std::optional<hookedComponent> &secondArgument =
+          std::get<std::optional<hookedComponent>>(args);
+      // I mean these SHOULD have values but just in case checking
+      if (firstArgument.has_value() && secondArgument.has_value()) {
+        // Pointer to Member functions
+        if constexpr (requiresInstance) {
+          (instance->*hook)(firstArgument.value(), secondArgument.value());
+        } else {
+          hook(firstArgument.value(), secondArgument.value());
+        }
+        return;
+      }
+
+      // This being a silent fail has fucked with me before
+      Logging::LogFormatted("Hook with ID {} (Component {}) could not fire!",
+                            "ECS/Hook", Logging::Warning, newHook.asString(),
+                            typeid(hookedComponent).name());
+    };
 
     std::type_index type = typeid(hookedComponent);
     hookRegistry.Insert(
@@ -773,7 +781,7 @@ private:
     std::optional<cleanComponent> &rawComponent =
         std::get<std::optional<cleanComponent>>(entityList.Get(record));
     if (rawComponent.has_value()) {
-      triggerHooks<Component>(entity, HookTo::Destruction);
+      triggerHooks<cleanComponent>(entity, HookTo::Destruction);
       rawComponent.reset();
       return true;
     }
