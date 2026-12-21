@@ -21,10 +21,7 @@ public:
   Tests() {
     // Random
     addTests({&Tests::Random_SetSeed});
-#ifdef TOURMALINE_WITH_BENCHMARKS
-    addBenchmarks({&Tests::Random_Benchmark_GeneratingIntegers},
-                  randomBatchCount);
-#endif
+
     // ECS
     addTests({&Tests::ECS_WorldCreate, &Tests::ECS_EntityCreate,
               &Tests::ECS_EntityExists, &Tests::ECS_EntityLabel,
@@ -35,15 +32,10 @@ public:
               &Tests::ECS_HookDestroy, &Tests::ECS_SystemCreate,
               &Tests::ECS_SystemPriority, &Tests::ECS_SystemInvoke,
               &Tests::ECS_WorldStep, &Tests::ECS_SystemDestroy});
-#ifdef TOURMALINE_WITH_BENCHMARKS
-    addBenchmarks({&Tests::ECS_Benchmark_GoalCreate}, 1);
-    addBenchmarks({&Tests::ECS_Benchmark_Step}, stepBatchCount);
-    addBenchmarks({&Tests::ECS_Benchmark_60Steps}, multiStepBatchCount);
-#endif
 
     // Logging
-    addTests({&Tests::Logging_ConsoleAndFileSync, &Tests::Logging_FileSwitching,
-              &Tests::Logging_ErrorAndCritical});
+    addTests({&Tests::Logging_FormattedLogs, &Tests::Logging_ConsoleAndFileSync,
+              &Tests::Logging_FileSwitching, &Tests::Logging_ErrorAndCritical});
 
     // Serialization
     addTests({&Tests::Serialization_CanSerialize,
@@ -62,19 +54,32 @@ public:
     addTests({&Tests::ChunkList_Insert, &Tests::ChunkList_Get,
               &Tests::ChunkList_Remove, &Tests::ChunkList_Iterator,
               &Tests::ChunkList_Clear});
-    // ChunkList Benchmarking
+
+    // Matrix
+    addTests({&Tests::Matrix_Create, &Tests::Matrix_GetValues,
+              &Tests::Matrix_RotateQuaternion, &Tests::Matrix_RotateEuler,
+              &Tests::Matrix_Translate, &Tests::Matrix_Scale});
+
+// Benchmarks
 #ifdef TOURMALINE_WITH_BENCHMARKS
+    // Random
+    addBenchmarks({&Tests::Random_Benchmark_GeneratingIntegers},
+                  randomBatchCount);
+
+    // ECS
+    addBenchmarks({&Tests::ECS_Benchmark_GoalCreate}, 1);
+    addBenchmarks({&Tests::ECS_Benchmark_Step}, stepBatchCount);
+    addBenchmarks({&Tests::ECS_Benchmark_60Steps}, multiStepBatchCount);
     addBenchmarks({&Tests::ChunkList_Benchmark_IteratorNoGaps,
                    &Tests::ChunkList_Benchmark_NonIteratorNoGaps},
                   chunklistBatchCount);
+
+    // ChunkList
     addTests({&Tests::ChunkList_Benchmark_HelperMakeGaps});
     addBenchmarks({&Tests::ChunkList_Benchmark_IteratorWithGaps,
                    &Tests::ChunkList_Benchmark_NonIteratorWithGaps},
                   chunklistBatchCount);
 #endif
-    addTests({&Tests::Matrix_Create, &Tests::Matrix_GetValues,
-              &Tests::Matrix_RotateQuaternion, &Tests::Matrix_RotateEuler,
-              &Tests::Matrix_Translate, &Tests::Matrix_Scale});
   }
 
   // Tourmaline::Systems::Random
@@ -108,6 +113,7 @@ public:
   void ECS_Benchmark_60Steps();
 
   // Tourmaline::Systems::Logging
+  void Logging_FormattedLogs();
   void Logging_ConsoleAndFileSync();
   void Logging_FileSwitching();
   void Logging_ErrorAndCritical();

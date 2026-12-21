@@ -15,6 +15,7 @@
 
 #include "Corrade/Containers/String.h"
 #include "Corrade/TestSuite/Compare/File.h"
+#include "Corrade/TestSuite/Compare/FileToString.h"
 #include "Corrade/TestSuite/Tester.h"
 
 #include "Systems/Logging.hpp"
@@ -25,7 +26,35 @@ using namespace Systems;
 using namespace Corrade;
 
 Corrade::Containers::String fakeStdOutName = "fakestdout.txt",
-                            position = "LoggingTest";
+                            position = "Test/Logging";
+void Tests::Logging_FormattedLogs() {
+  Corrade::Containers::String expectedText =
+      " [Info@Test/Logging] Hello Meows, 5 * 5 is 25, Do I like pineapple on "
+      "pizza? 1. Here is a character c, and here is a float 3.14.\n";
+  Tourmaline::Systems::Logging::WithANSIColour = false;
+  Helper_SwitchSTDOUT(true);
+  Logging::LogFormatted("Hello {}, 5 * 5 is {}, Do I like pineapple on pizza? "
+                        "{}. Here is a character {:c}, and here is a float {}.",
+                        position, Logging::Info, "Meows", 25, true, 'c', 3.14f);
+  Helper_SwitchSTDOUT(false);
+  CORRADE_COMPARE_AS(fakeStdOutName, expectedText,
+                     TestSuite::Compare::FileToString);
+
+  // Should be identical but... just in case
+  expectedText =
+      " [Info@Unknown] Hello Meows, 5 * 5 is 25, Do I like pineapple on "
+      "pizza? 1. Here is a character c, and here is a float 3.14.\n";
+  Helper_SwitchSTDOUT(true);
+  Logging::LogFormattedLazy(
+      "Hello {}, 5 * 5 is {}, Do I like pineapple on pizza? "
+      "{}. Here is a character {:c}, and here is a float {}.",
+      "Meows", 25, true, 'c', 3.14f);
+  Helper_SwitchSTDOUT(false);
+  CORRADE_COMPARE_AS(fakeStdOutName, expectedText,
+                     TestSuite::Compare::FileToString);
+
+  Tourmaline::Systems::Logging::WithANSIColour = true;
+}
 
 void Tests::Logging_ConsoleAndFileSync() {
   Tourmaline::Systems::Logging::WithANSIColour = false; // less headaches

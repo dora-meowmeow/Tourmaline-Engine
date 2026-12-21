@@ -985,8 +985,15 @@
       <type>static void</type>
       <name>LogFormatted</name>
       <anchorfile>classTourmaline_1_1Systems_1_1Logging.html</anchorfile>
-      <anchor>afddcb6b02db70d31e4206802a8f8bfa6</anchor>
-      <arglist>(const char *format, const char *position, LogLevel severity, const Args &amp;...args)</arglist>
+      <anchor>a351ece911075151cca2695ba3503c18d</anchor>
+      <arglist>(Corrade::Containers::StringView format, Corrade::Containers::StringView position, LogLevel severity, const Args &amp;...args)</arglist>
+    </member>
+    <member kind="function" static="yes">
+      <type>static void</type>
+      <name>LogFormattedLazy</name>
+      <anchorfile>classTourmaline_1_1Systems_1_1Logging.html</anchorfile>
+      <anchor>ad93684e939d09e2c07ed19c7ad2d6257</anchor>
+      <arglist>(Corrade::Containers::StringView message, const Args &amp;...args)</arglist>
     </member>
     <member kind="variable" static="yes">
       <type>static Corrade::Containers::Function&lt; void()&gt;</type>
@@ -1234,6 +1241,13 @@
       <type></type>
       <name>Prefab</name>
       <anchorfile>classTourmaline_1_1Systems_1_1ECS_1_1Prefab.html</anchorfile>
+      <anchor>acfd1546ff4dbff26c2e5024e85e026f0</anchor>
+      <arglist>()</arglist>
+    </member>
+    <member kind="function">
+      <type></type>
+      <name>Prefab</name>
+      <anchorfile>classTourmaline_1_1Systems_1_1ECS_1_1Prefab.html</anchorfile>
       <anchor>a7dc1e63207a565321425f8105ff36012</anchor>
       <arglist>(Components... arguments)</arglist>
     </member>
@@ -1250,6 +1264,13 @@
       <anchorfile>classTourmaline_1_1Systems_1_1ECS_1_1Prefab.html</anchorfile>
       <anchor>a9841b7f9fd6e60193a2a5541393ab78e</anchor>
       <arglist>()</arglist>
+    </member>
+    <member kind="function">
+      <type>Component</type>
+      <name>GetComponent</name>
+      <anchorfile>classTourmaline_1_1Systems_1_1ECS_1_1Prefab.html</anchorfile>
+      <anchor>ad5f67594c5dad718577d91ff7ca4c745</anchor>
+      <arglist>() const</arglist>
     </member>
   </compound>
   <compound kind="class">
