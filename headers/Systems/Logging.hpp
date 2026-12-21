@@ -11,6 +11,8 @@
 
 #include "Corrade/Containers/Function.h"
 #include "Corrade/Containers/String.h"
+#include "Corrade/Containers/StringStl.h"     // IWYU pragma: keep
+#include "Corrade/Containers/StringStlView.h" // IWYU pragma: keep
 #include "Corrade/Containers/StringView.h"
 #include "Corrade/Utility/Format.h"
 #include "Corrade/Utility/FormatStl.h"
@@ -65,24 +67,45 @@ public:
                   LogLevel severity = LogLevel::Info);
 
   /**
-   * @brief Formatting logging function.
+   * @brief Logging with formatted text. Lazy style.
    *
-   * @tparam Args args arguments to format the log with.
+   * @tparam Args Types that are used by each argument.
    *
    * @param format The body of the message, `{}` can be used
    * to substitute for arguments.
    * @param position Where this log originates from.
    * @param severity How severe this log message is. See @ref
    * Tourmaline::Systems::Logging::LogLevel.
-   * @param args Arguments to use with format.
+   * @param args Arguments to format.
    */
   template <class... Args>
-  static void LogFormatted(const char *format, const char *position,
+  static void LogFormatted(Corrade::Containers::StringView format,
+                           Corrade::Containers::StringView position,
                            LogLevel severity, const Args &...args) {
     static Corrade::Containers::String output{Corrade::ValueInit, 4096};
-    std::size_t size = Corrade::Utility::formatInto(output, format, args...);
+    std::size_t size =
+        Corrade::Utility::formatInto(output, format.data(), args...);
     Log(Corrade::Containers::StringView{output.begin(), size}, position,
         severity);
+  }
+
+  /**
+   * @brief Logging with formatted text. Lazy style.
+   *
+   * Allows you to LogFormatted without having to specify position or severity.
+   * Position is defaulted to "Unknown". Severity by default is assumed to be
+   * Tourmaline::Systems::Logging::LogLevel::Info.
+   *
+   * @tparam Args Types that are used by each argument.
+   *
+   * @param format The body of the message, `{}` can be used
+   * to substitute for arguments.
+   * @param args Arguments to format.
+   */
+  template <class... Args>
+  static void LogFormattedLazy(Corrade::Containers::StringView message,
+                               const Args &...args) {
+    LogFormatted(message, "Unknown", Logging::Info, args...);
   }
 
   /**
