@@ -100,8 +100,6 @@ void Program::drawEvent() {
   GL::defaultFramebuffer.clear(GL::FramebufferClear::Color |
                                GL::FramebufferClear::Depth);
   OnStep();
-  World.Step();
-
   swapBuffers();
   redraw();
 

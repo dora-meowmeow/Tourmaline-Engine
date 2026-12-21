@@ -10,7 +10,6 @@
 #define GUARD_TOURMALINE_GAME_H
 
 #include "../Containers/Hashmap.hpp"
-#include "../Systems/ECS.hpp"
 #include "Input.hpp"
 
 #include "Corrade/Containers/String.h"
@@ -102,8 +101,6 @@ public:
 
   /**
    * @brief A function called per frame.
-   *
-   * This function is called **BEFORE** ECS::World takes its step.
    */
   virtual void OnStep();
 
@@ -175,10 +172,6 @@ public:
   /// @brief Configurations for the program. See
   /// Tourmaline::Game::Program::Config.
   Config config;
-
-  /// @brief Built-in ECS system. See Tourmaline::Systems::ECS::World
-  /// for more info on how to use it.
-  Systems::ECS::World<> World;
 
   /// @brief Time it took to draw the last frame in seconds.
   const float &deltaTime = _deltaTime;
