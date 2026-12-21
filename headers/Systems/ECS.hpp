@@ -204,8 +204,9 @@ public:
     // Should trigger hooks automatically
     // Added & to make it run at runtime
     [&]<std::size_t... index>(std::index_sequence<index...>) {
-      (removeComponent<std::tuple_element_t<
-           index + 1, decltype(ComponentList::GetTuple())>>(entity),
+      (RemoveComponent<
+           std::tuple_element_t<index, decltype(ComponentList::GetTuple())>>(
+           entity),
        ...);
     }(std::make_index_sequence<ComponentList::GetCount() - 1>{});
 
@@ -599,10 +600,11 @@ public:
    * @warning You cannot delete Tourmaline::Systems::Components::EntityId.
    */
   template <isAComponent Component> bool RemoveComponent(const Entity &entity) {
-    static_assert(
-        !std::is_same_v<std::remove_cvref_t<Component>, Components::EntityId>,
-        "You are not allowed to remove "
-        "Tourmaline::Systems::Components::EntityId!");
+    if constexpr (std::is_same_v<std::remove_cvref_t<Component>,
+                                 Components::EntityId>) {
+      return false;
+    }
+
     return removeComponent<Component>(entity);
   }
 
