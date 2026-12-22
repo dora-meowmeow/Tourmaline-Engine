@@ -14,6 +14,7 @@
 #include "../../Types/Matrix.hpp"
 #include "../../Types/UUID.hpp"
 #include <concepts>
+#include <type_traits>
 
 /**
  * @file
@@ -43,10 +44,11 @@ public:
 /**
  * @brief Check if a type is a valid component.
  * @tparam T type to check if it inherits from
- * Tourmaline::Systems::ECS::Component.
+ * Tourmaline::Systems::ECS::Component and satisfies std::is_aggregate.
  */
 template <typename T>
-concept isAComponent = std::derived_from<T, ECS::ComponentTag>;
+concept isAComponent =
+    std::derived_from<T, ECS::ComponentTag> && std::is_aggregate_v<T>;
 
 } // namespace Tourmaline::Systems::ECS
 namespace Tourmaline::Systems::Components {
