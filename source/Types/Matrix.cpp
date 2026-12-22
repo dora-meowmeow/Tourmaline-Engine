@@ -97,10 +97,9 @@ Type::Matrix &
 Type::Matrix::translate(const Magnum::Math::Vector3<float> &position,
                         Apply order) {
   if (order == Apply::Locally) {
-    Matrix3x3<float> normalizedAxies = rotation();
-    translation() += position.x() * normalizedAxies[0] +
-                     position.y() * normalizedAxies[1] +
-                     position.z() * normalizedAxies[2];
+    translation() += position.x() * right().normalized() +
+                     position.y() * up().normalized() +
+                     position.z() * backward().normalized();
     return *this;
   }
   translation() += position;
@@ -129,11 +128,9 @@ Type::Matrix &Type::Matrix::scale(float scaleBy, Apply order) {
 
 Type::Matrix &
 Type::Matrix::setScaling(const Magnum::Math::Vector3<float> &scale) {
-  Matrix3x3<float> top = rotation();
-  // Trying best to preserve rotation
-  for (uint8_t index = 0; index < 3; index++) {
-    (*this)[index][index] = scale[index] * top[index][index];
-  }
+  (*this)[0][0] = scale[0] * right().normalized()[0];
+  (*this)[1][1] = scale[1] * up().normalized()[1];
+  (*this)[2][2] = scale[2] * backward().normalized()[2];
   return *this;
 }
 
