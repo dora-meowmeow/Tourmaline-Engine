@@ -112,7 +112,6 @@ target_link_libraries(Tourmaline PUBLIC
     Corrade::Containers
     Corrade::Utility
     Corrade::PluginManager
-    Corrade::TestSuite
 
     Magnum::Magnum
     Magnum::Application
@@ -194,6 +193,7 @@ if(TOURMALINE_WITH_TESTS)
   if(TOURMALINE_WITH_BENCHMARKS)
     add_compile_definitions(TOURMALINE_WITH_BENCHMARKS)
   endif()
+
   add_executable(TourmalineTest
     "tests/Tests.cpp"
     "tests/Random.cpp"
@@ -208,6 +208,7 @@ if(TOURMALINE_WITH_TESTS)
   )
 
   target_link_libraries(TourmalineTest
+      Corrade::TestSuite
       Tourmaline
   )
 
