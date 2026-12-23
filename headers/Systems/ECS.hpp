@@ -133,7 +133,7 @@ public:
       newEntity = Random::GenerateUUID();
     }
 
-    auto record = entityList.Insert({});
+    auto record = entityList.Emplace();
     entityListRecords.Insert(newEntity, record);
     AddComponent<Components::EntityId>(newEntity, isEnabled, newEntity);
 
