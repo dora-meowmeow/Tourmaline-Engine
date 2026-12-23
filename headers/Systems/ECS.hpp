@@ -578,6 +578,10 @@ public:
   template <isAComponent Component>
   [[nodiscard("Pointless call of HasComponent")]]
   bool HasComponent(const Entity &entity) {
+    if (!EntityExists(entity)) {
+      return false;
+    }
+
     using cleanComponent = std::remove_cvref_t<Component>;
     const Containers::ChunkListRecord &record = entityListRecords.Get(entity);
 
