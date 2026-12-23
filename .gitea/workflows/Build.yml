@@ -10,8 +10,8 @@ on:
       - 'main'
 
 jobs:
-  CompileVoid:
-    name: Compiling with Unit Tests (x86-64-glibc/Void Linux)
+  CompileGCC:
+    name: Compiling with Unit Tests (x86-64-glibc/GCC/Void Linux)
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/void-linux/void-glibc:20261021r2
@@ -24,11 +24,37 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v3
 
-      - name: Compiling
+      - name: Compiling (GCC)
         run: |
           mkdir build
           cd build
-          cmake .. -DTOURMALINE_WITH_TESTS=ON -DTOURMALINE_WITH_BENCHMARKS=ON -DTOURMALINE_TESTS_AUTORUN=OFF
+          CXX=g++ CC=gcc cmake .. -DTOURMALINE_WITH_TESTS=ON -DTOURMALINE_WITH_BENCHMARKS=ON -DTOURMALINE_TESTS_AUTORUN=OFF
+          make -j20
+
+      - name: Benchmarking and unit tests
+        run: |
+          cd build/bin
+          ./TourmalineTest --verbose
+
+  CompileClang:
+    name: Compiling with Unit Tests (x86-64-glibc/Clang/Void Linux)
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/void-linux/void-glibc:20261021r2
+    steps:
+      - name: Install dependencies
+        run: |
+          xbps-install -Syu xbps && xbps-install -yu
+          xbps-install -y clang22 git cmake make nodejs glfw-devel libGL pkg-config
+
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Compiling (Clang 22)
+        run: |
+          mkdir build
+          cd build
+          CXX=clang++ CC=clang cmake .. -DTOURMALINE_WITH_TESTS=ON -DTOURMALINE_WITH_BENCHMARKS=ON -DTOURMALINE_TESTS_AUTORUN=OFF
           make -j20
 
       - name: Benchmarking and unit tests
@@ -39,7 +65,7 @@ jobs:
   UpdateDocs:
     runs-on: ubuntu-latest
     name: Updating Docs (Doxygen/1.14.0)
-    needs: [CompileVoid]
+    needs: [CompileGCC, CompileClang]
     if: github.event_name == 'push'
     container:
       image: ghcr.io/void-linux/void-glibc:20261021r2
