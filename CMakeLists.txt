@@ -25,6 +25,7 @@ set(CMAKE_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}/TourmalineExternal")
 # Arguments
 option(TOURMALINE_WITH_TESTS "" OFF)
 option(TOURMALINE_WITH_BENCHMARKS "" ON)
+option(TOURMALINE_TESTS_AUTORUN "" ON)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -O0 -fsanitize=address -coverage")
@@ -212,7 +213,9 @@ if(TOURMALINE_WITH_TESTS)
       Tourmaline
   )
 
-  add_custom_command(TARGET TourmalineTest POST_BUILD
-    COMMAND ./bin/TourmalineTest --verbose
-  )
+  if(TOURMALINE_TESTS_AUTORUN)
+    add_custom_command(TARGET TourmalineTest POST_BUILD
+      COMMAND ./bin/TourmalineTest --verbose
+    )
+  endif()
 endif()
