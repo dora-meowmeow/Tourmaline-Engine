@@ -92,7 +92,6 @@
     <path>headers/Game/</path>
     <filename>Program_8hpp.html</filename>
     <includes id="Hashmap_8hpp" name="Hashmap.hpp" local="yes" import="no" module="no" objc="no">../Containers/Hashmap.hpp</includes>
-    <includes id="ECS_8hpp" name="ECS.hpp" local="yes" import="no" module="no" objc="no">../Systems/ECS.hpp</includes>
     <includes id="Input_8hpp" name="Input.hpp" local="yes" import="no" module="no" objc="no">Input.hpp</includes>
     <class kind="class">Tourmaline::Game::Program</class>
     <class kind="struct">Tourmaline::Game::Program::Config</class>
@@ -1339,13 +1338,6 @@
       <name>config</name>
       <anchorfile>classTourmaline_1_1Game_1_1Program.html</anchorfile>
       <anchor>a40db18b543cb536158bfb0c4e3b79adb</anchor>
-      <arglist></arglist>
-    </member>
-    <member kind="variable">
-      <type>Systems::ECS::World</type>
-      <name>World</name>
-      <anchorfile>classTourmaline_1_1Game_1_1Program.html</anchorfile>
-      <anchor>aa6f2ace81f0510f41cf5343bbcd855e7</anchor>
       <arglist></arglist>
     </member>
     <member kind="variable">

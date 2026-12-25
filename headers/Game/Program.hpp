@@ -58,7 +58,7 @@ public:
      * DISABLED (See Tourmaline::Game::Program::Config::vsyncEnabled),
      * the framerate will not be capped.
      */
-    uint64_t desiredFrameRate = 0;
+    uint64_t desiredFrameRate = 500;
 
     /// @brief See Tourmaline::Game::Program::Config::WindowMode.
     WindowMode windowMode = WindowMode::Windowed;

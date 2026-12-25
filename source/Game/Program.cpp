@@ -16,6 +16,7 @@
 #include "Magnum/Math/Functions.h"
 #include "Magnum/Math/Time.h"
 #include "Magnum/Platform/GlfwApplication.h"
+#include "Systems/Logging.hpp"
 
 #include <cstdint>
 #include <exception>
@@ -78,8 +79,10 @@ int Program::Run(const Config &conf) {
 }
 
 void Program::ApplyNewConfig() {
-  if (config.desiredFrameRate != 0) {
+  if (config.desiredFrameRate > 0) {
     setMinimalLoopPeriod(1.0_sec / config.desiredFrameRate);
+  } else {
+    setMinimalLoopPeriod(0_nsec);
   }
   setSwapInterval(config.vsyncEnabled);
 
